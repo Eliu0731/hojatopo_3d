@@ -30,7 +30,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:ui-monospace,SFMono-R
 .nota.pueblo.c1 .caja{font-size:15px} .nota.pueblo.c2 .caja,.nota.pueblo.c3 .caja{font-size:12.5px} .nota.pueblo.c4 .caja{font-size:10.5px;letter-spacing:.12em}
 .nota.rio .caja{bottom:4px;font:italic 600 12.5px Georgia,'Times New Roman',serif;letter-spacing:.07em;color:#165c8a;
   text-shadow:0 0 3px #f6efd9,0 0 3px #f6efd9,0 0 6px #f6efd9,0 0 9px rgba(246,239,217,.95)}
-.video #barra,.video #mostrar,.video #player,.video #lat{display:none}.video *{transition:none!important}
+.video #barra,.video #mostrar,.video #player,.video #lat,.video #ley{display:none}.video *{transition:none!important}
 header{position:fixed;left:18px;top:14px;pointer-events:none}
 header .t{font-size:10.5px;letter-spacing:.2em;color:var(--ink2)}
 header h1{margin:3px 0 0;font:600 38px/1 Georgia,'Times New Roman',serif;letter-spacing:.1em}
@@ -69,6 +69,14 @@ footer{position:fixed;left:0;right:0;bottom:7px;text-align:center;font-size:9px;
 #lat{position:fixed;right:14px;bottom:96px;display:flex;flex-direction:column;gap:1px;padding:3px;border-radius:12px;background:rgba(30,27,23,.9);box-shadow:0 8px 24px rgba(0,0,0,.25);transition:transform .35s ease,opacity .3s}
 #lat button{font-size:15px;font-weight:600}#lat #d2{font:600 11px ui-monospace,Menlo,monospace}#lat #d2.on{background:#e0653a;color:#fff}
 #lat #brj svg{width:20px;height:20px;transition:none}
+#ley{position:fixed;left:14px;bottom:190px;width:min(320px,62vw);max-height:min(36vh,calc(100vh - 340px));overflow:auto;display:none;padding:10px 12px 8px;border-radius:12px;background:rgba(30,27,23,.92);color:#f1ead8;box-shadow:0 8px 24px rgba(0,0,0,.25);font:10.5px/1.3 ui-monospace,Menlo,Consolas,monospace;transition:transform .35s ease,opacity .3s;scrollbar-width:thin}
+#ley.v{display:block}#ley.oculta{opacity:0;pointer-events:none;transform:translateX(-360px)}
+#ley h3{margin:0 0 7px;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:#e9c79a}
+#ley .u{display:flex;gap:8px;align-items:flex-start;margin:0 0 5px}
+#ley .u i{flex:none;width:14px;height:14px;margin-top:1px;border-radius:3px;border:1px solid rgba(255,255,255,.35)}
+#ley .u div{flex:1;min-width:0}#ley .u b{color:#e9c79a;font-weight:600;margin-right:4px}
+#ley .u div span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:#d9d0ba}
+#ley small{display:block;margin-top:6px;color:#a79d86;font-size:9.5px}
 @media (max-width:640px){header h1{font-size:28px}#barra{border-radius:18px;bottom:26px}#barra .corto{width:70px}}
 </style>
 </head>
@@ -83,10 +91,11 @@ footer{position:fixed;left:0;right:0;bottom:7px;text-align:center;font-size:9px;
   <div class="g tl"><span class="tick on" id="t0">1988</span><input id="ed" type="range" min="0" max="100" value="0" aria-label="Edición"><span class="tick" id="t1">Actual</span></div>
   <div class="g"><span>Color</span><input id="co" class="corto" type="range" min="0" max="100" value="40" aria-label="Color por altura"></div>
   <div class="g"><span>Relieve</span><input id="ex" class="corto" type="range" min="10" max="50" value="26" aria-label="Exageración vertical"><span id="exv">2,6×</span></div>
-  <button id="bn" class="on">Cumbres</button><button id="bp" class="on">Pueblos</button><button id="br" class="on">Ríos</button><button id="rst">Vista general</button><button id="fs" title="Pantalla completa (tecla F)">⛶ Pantalla completa</button><button id="ocultar" title="Ocultar controles (tecla H)">▾ Ocultar</button>
+  <button id="bn" class="on">Cumbres</button><button id="bp" class="on">Pueblos</button><button id="br" class="on">Ríos</button><button id="bg" style="display:none" title="Unidades geológicas del SGN (1:50 000)">Geología</button><span class="g" id="gow" style="display:none"><input id="go" class="corto" type="range" min="10" max="100" value="72" aria-label="Opacidad de la geología"></span><button id="bc" style="display:none" title="Huella de los edificios (Overture Maps)">Huella construida</button><button id="rst">Vista general</button><button id="fs" title="Pantalla completa (tecla F)">⛶ Pantalla completa</button><button id="ocultar" title="Ocultar controles (tecla H)">▾ Ocultar</button>
 </div>
 <div id="lat"><button id="brj" title="Norte arriba"><svg viewBox="0 0 24 24"><g id="aguja"><path d="M12 2l4 10H8z" fill="#e0653a"/><path d="M12 22l-4-10h8z" fill="#cfc6b0"/></g></svg></button><button id="d2" title="Vista 2D / 3D">2D</button><button id="zi" title="Acercar">+</button><button id="zo" title="Alejar">−</button></div>
 <div id="player"><button id="pl" title="Reproducir / pausar el vuelo">▶</button><button id="pr" title="Volver al inicio">⏮</button><span id="tm">0:00 / 0:00</span><div id="sw"><input id="sc" type="range" min="0" max="1000" value="0" aria-label="Posición del vuelo"><div id="marcas"></div></div><button id="vl" title="Velocidad">1×</button></div>
+<div id="ley"></div>
 <footer id="cr"></footer>
 <div id="carga">CARGANDO EL TERRENO…</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -130,11 +139,13 @@ const sc=sol.shadow.camera; sc.left=-20; sc.right=20; sc.top=20; sc.bottom=-20; 
 // ---- material con mezcla: edición (1988 ↔ actual) y color por altura ----
 const tl=new THREE.TextureLoader(); const ld=u=>new Promise((ok,er)=>tl.load(u,t=>{t.encoding=THREE.sRGBEncoding;t.anisotropy=R.capabilities.getMaxAnisotropy();ok(t)},undefined,er));
 const [tA,tB]=await Promise.all([ld(AS('topo1988.jpg')),ld(AS('actual.jpg'))]);
-const uni={uTex2:{value:tB},uMix:{value:0},uTint:{value:.4}};
+const CAP=datos.capas||{}; const vacia=new THREE.DataTexture(new Uint8Array([0,0,0,0]),1,1,THREE.RGBAFormat); vacia.needsUpdate=true;
+const [tG,tC]=await Promise.all([CAP.geologia?ld(AS(CAP.geologia.f)).catch(()=>{delete CAP.geologia;return vacia}):vacia, CAP.construida?ld(AS(CAP.construida.f)).catch(()=>{delete CAP.construida;return vacia}):vacia]);
+const uni={uTex2:{value:tB},uMix:{value:0},uTint:{value:.4},uGeo:{value:tG},uBld:{value:tC},uGO:{value:0},uBO:{value:0}};
 const mat=new THREE.MeshStandardMaterial({map:tA,roughness:.9,metalness:0});
 mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,uni);
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uTex2;\nuniform float uMix;\nuniform float uTint;')
-   .replace('#include <map_fragment>','vec4 ta=texture2D(map,vUv); vec4 tb=texture2D(uTex2,vUv); vec4 base=mix(ta,tb,uMix); vec3 hip=tb.rgb*1.35; base.rgb*=mix(vec3(1.0),hip,uTint*(1.0-uMix)); vec4 texelColor=mapTexelToLinear(base); diffuseColor*=texelColor;');};
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uTex2;\nuniform float uMix;\nuniform float uTint;\nuniform sampler2D uGeo;\nuniform sampler2D uBld;\nuniform float uGO;\nuniform float uBO;')
+   .replace('#include <map_fragment>','vec4 ta=texture2D(map,vUv); vec4 tb=texture2D(uTex2,vUv); vec4 base=mix(ta,tb,uMix); vec3 hip=tb.rgb*1.35; base.rgb*=mix(vec3(1.0),hip,uTint*(1.0-uMix)); vec4 gg=texture2D(uGeo,vUv); float lum=dot(base.rgb,vec3(.299,.587,.114)); base.rgb=mix(base.rgb,clamp(gg.rgb*(.55+.55*lum),0.,1.),gg.a*uGO); vec4 bb=texture2D(uBld,vUv); base.rgb=mix(base.rgb,bb.rgb,min(1.,bb.a*2.0)*uBO); vec4 texelColor=mapTexelToLinear(base); diffuseColor*=texelColor;');};
 const geo=new THREE.PlaneGeometry(W,H,NW-1,NH-1); const pos=geo.attributes.position;
 const terr=new THREE.Mesh(geo,mat); terr.castShadow=true; terr.receiveShadow=true; scene.add(terr);
 // ---- losa de papel: canto con capas ----
@@ -213,6 +224,13 @@ $('#bn').onclick=e=>{verNotas=!verNotas; e.target.classList.toggle('on',verNotas
 $('#bp').onclick=e=>{verPueblos=!verPueblos; e.target.classList.toggle('on',verPueblos);};
 $('#br').onclick=e=>{verRios=!verRios; grpR.visible=verRios; e.target.classList.toggle('on',verRios);};
 if(!PU)$('#bp').classList.remove('on'); if(!RI)$('#br').classList.remove('on');
+// ---- capas temáticas que se encienden y apagan: geología (SGN) y huella construida ----
+const hayG=!!CAP.geologia, hayC=!!CAP.construida; let verG=hayG&&Q.get('geologia')==='1', verC=hayC&&Q.get('huella')==='1', opG=.72;
+if(hayG){$('#bg').style.display=''; const L=CAP.geologia.leyenda||[]; const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  $('#ley').innerHTML='<h3>Geología</h3>'+L.map(u=>'<div class="u"><i style="background:'+u.c+'"></i><div>'+u.e.map(e=>'<span title="'+esc(e.t).replace(/"/g,'&quot;')+'">'+(e.n?'<b>'+e.n+'</b>':'')+esc(e.t)+'</span>').join('')+'</div></div>').join('')+'<small>'+esc(CAP.geologia.fuente||'')+'</small>';}
+if(hayC)$('#bc').style.display='';
+function capas(){uni.uGO.value=verG?opG:0; uni.uBO.value=verC?1:0; $('#bg').classList.toggle('on',verG); $('#bc').classList.toggle('on',verC); $('#gow').style.display=verG?'':'none'; $('#ley').classList.toggle('v',verG);}
+$('#bg').onclick=()=>{verG=!verG; capas();}; $('#bc').onclick=()=>{verC=!verC; capas();}; $('#go').oninput=e=>{opG=+e.target.value/100; capas();}; capas();
 // ---- vuelo guiado: viaja entre lugares y en cada uno hace una toma amplia y otra MACRO (muy cerca, con profundidad de campo) ----
 const cap=$('#cap'); let vuelo=null, VEL=1, macro=false;
 const fmtT=s=>{s=Math.max(0,Math.round(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
@@ -269,7 +287,7 @@ if(!(document.documentElement.requestFullscreen||document.documentElement.webkit
 $('#fs').onclick=pc; addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey&&!e.altKey)pc();});
 document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'⛶ Salir':'⛶ Pantalla completa';});
 const barra=$('#barra'), bmos=$('#mostrar');
-const verBarra=v=>{barra.classList.toggle('oculta',!v); $('#player').classList.toggle('oculta',!v); $('#lat').classList.toggle('oculta',!v); bmos.classList.toggle('v',!v);};
+const verBarra=v=>{barra.classList.toggle('oculta',!v); $('#player').classList.toggle('oculta',!v); $('#lat').classList.toggle('oculta',!v); $('#ley').classList.toggle('oculta',!v); bmos.classList.toggle('v',!v);};
 $('#ocultar').onclick=()=>verBarra(false); bmos.onclick=()=>verBarra(true);
 addEventListener('keydown',e=>{if((e.key==='h'||e.key==='H')&&!e.ctrlKey&&!e.metaKey&&!e.altKey)verBarra(barra.classList.contains('oculta'));});
 $('#rst').onclick=()=>{if(vuelo)detenerVuelo(); cam.position.copy(HOME.p); ctl.target.copy(HOME.t); ctl.update();};

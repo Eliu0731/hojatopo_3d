@@ -280,7 +280,8 @@ def elegir_rios(osm, b, n=7, excluir=(), min_rio_km=2.5, min_arroyo_km=7.0, tol_
 
 # ----------------------------------------------------------------------------- principal
 def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=None, n_picos=18, sep_km=1.7, extras=None, excluir=(),
-             ancho_tex=6144, res_dem=30.0, fuente_dem="gem15", geonames=True, correcciones=True, alturas=None, renombrar=None, minimo=None, n_pueblos=10, n_rios=7, osm=True, pueblos_extra=None, excluir_pueblos=(), excluir_rios=(), linea="TERRENO DE PAPEL · REPÚBLICA DOMINICANA", trabajo="trabajo"):
+             ancho_tex=6144, res_dem=30.0, fuente_dem="gem15", geonames=True, correcciones=True, alturas=None, renombrar=None, minimo=None, n_pueblos=10, n_rios=7, osm=True, pueblos_extra=None, excluir_pueblos=(), excluir_rios=(), linea="TERRENO DE PAPEL · REPÚBLICA DOMINICANA", trabajo="trabajo",
+             geologia=True, construida=True, pdf_geologia=None, ancho_capas=4096):
     os.makedirs(trabajo, exist_ok=True); os.makedirs(salida, exist_ok=True)
     info = {}
     if pdf is None:
@@ -325,6 +326,17 @@ def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=No
         rios = elegir_rios(d_osm, b, n=n_rios, excluir=excluir_rios)
         pueblos = elegir_pueblos(d_osm, b, n=n_pueblos, excluir=excluir_pueblos, extras=pueblos_extra, geo=geo, rios=rios, incluir=incluir_pueblos, renombrar=renombrar_pueblos)
         print("  pueblos:", ", ".join(p["n"] for p in pueblos) or "—"); print("  ríos:", ", ".join(f"{r['n']} ({r['km']} km)" for r in rios) or "—")
+    capas = {}                                                                                              # capas que se encienden y apagan en el visor
+    if geologia or construida:
+        import capas as _cp
+        print("  capas temáticas…")
+        etq = (info.get("hoja") or "hoja")
+        if geologia:
+            c = _cp.capa_geologia(info.get("hoja"), b, trabajo, salida, ancho=ancho_capas, pdf=pdf_geologia)
+            if c: capas["geologia"] = c
+        if construida:
+            c = _cp.capa_construida(b, trabajo, salida, ancho=int(ancho_capas * 1.5), etiqueta=etq)
+            if c: capas["construida"] = c
     jm, im = np.unravel_index(np.argmax(dem), dem.shape); jn, i_n = np.unravel_index(np.argmin(dem), dem.shape)
     umax, vmax = im / (w - 1), jm / (h - 1)
     # la cumbre más alta lleva el nombre de la cumbre cercana (≤1,5 km) o, si no hay, «Punto más alto»
@@ -338,12 +350,12 @@ def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=No
     if cerca: picos = [p for p in picos if p is not cerca[0]]
     lista = [mx] + [dict(n=p["n"], u=round(p["u"], 4), v=round(p["v"], 4), z=p["z"], s=p["s"]) for p in picos]
     cred = (f"Mapa: Instituto Cartográfico Militar RD / DMA, serie E733 hoja {info['hoja']}, ed. {info['anio']} (Perry-Castañeda Library, UT Austin)" if info
-            else "Mapa: hoja topográfica 1:50 000") + f" · Relieve: {credito_dem} · Nombres: GeoNames" + (" · Ríos y pueblos: © colaboradores de OpenStreetMap" if osm else "") + (f" · Elaboración: {autor}" if autor else "")
+            else "Mapa: hoja topográfica 1:50 000") + f" · Relieve: {credito_dem} · Nombres: GeoNames" + (" · Ríos y pueblos: © colaboradores de OpenStreetMap" if osm else "") + (f" · Geología: {capas['geologia']['fuente']}" if "geologia" in capas else "") + (f" · Edificios: {capas['construida']['fuente']}" if "construida" in capas else "") + (f" · Elaboración: {autor}" if autor else "")
     datos = dict(w=round(W_m / 1000, 3), h=round(H_m / 1000, 3), zmin=zmin, zmax=zmax, doff=doff, peaks=lista,
                  max=mx,
                  min={**dict(u=round(min(0.995, i_n / (w - 1)), 4), v=round(jn / (h - 1), 4), z=int(round(zmin)), s="DEM"), **(minimo or {})},
                  pueblos=pueblos, rios=rios, titulo=titulo, sub=(f"Hoja topográfica {info['hoja']} · escala 1:50 000" if info else "Hoja topográfica · escala 1:50 000"),
-                 linea=linea, credito=cred, a1988=str(info.get("anio") or ""))
+                 linea=linea, credito=cred, a1988=str(info.get("anio") or ""), capas=capas)
     json.dump(datos, open(os.path.join(salida, "datos.json"), "w", encoding="utf-8"), ensure_ascii=False)
     shutil.copy(os.path.join(AQUI, "plantilla", "index.html"), os.path.join(salida, "index.html")); open(os.path.join(salida, ".nojekyll"), "w").close()
     print(f"Listo: {salida}/  ({len(lista)} cumbres, textura {os.path.getsize(os.path.join(salida, 'topo1988.jpg')) / 1e6:.1f} MB)")
