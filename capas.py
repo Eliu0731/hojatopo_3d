@@ -134,3 +134,158 @@ def capa_construida(b, trabajo, salida, ancho=6144, etiqueta="hoja"):
         return dict(f="construida.png", n=len(polis), fuente=fuente)
     except Exception as e:
         print("  (huella construida no disponible:", repr(e)[:140], ")"); return None
+
+
+# ----------------------------------------------------------------------------- imagen satelital sin nubes
+def _estirar(rgb, p_lo=0.5, p_hi=99.5, gamma=0.86, sat=1.08):
+    """Contraste natural: estira por percentiles (común a los tres canales), gamma suave y un poco de saturación."""
+    x = rgb.astype(np.float32); ok = x.sum(2) > 0
+    lo, hi = np.percentile(x[ok], [p_lo, p_hi]) if ok.any() else (0, 255)
+    x = np.clip((x - lo) / max(hi - lo, 1), 0, 1) ** gamma; g = x.mean(2, keepdims=True); x = np.clip(g + (x - g) * sat, 0, 1)
+    return (x * 255 + 0.5).astype(np.uint8)
+
+
+def _nitidez(rgb, cantidad=0.45, radio=1.2):
+    bl = cv2.GaussianBlur(rgb, (0, 0), radio); return cv2.addWeighted(rgb, 1 + cantidad, bl, -cantidad, 0)
+
+
+def _satelite_sentinel(b, trabajo, ancho=None, max_escenas=30, dias=730, nubes=50):
+    """Mediana sin nubes de Sentinel-2 L2A (10 m) de los últimos `dias` días, sobre el marco `b` (UTM 19N). Datos: Earth Search (AWS), COG públicos."""
+    import rasterio, datetime
+    from rasterio.vrt import WarpedVRT
+    from rasterio.transform import from_origin
+    from rasterio.enums import Resampling
+    from concurrent.futures import ThreadPoolExecutor
+    w, s, e, n = _lonlat(b); hoy = datetime.date.today()
+    cuerpo = {"collections": ["sentinel-2-l2a"], "bbox": [w, s, e, n], "limit": 200, "query": {"eo:cloud_cover": {"lt": nubes}},
+              "datetime": f"{hoy - datetime.timedelta(days=dias)}T00:00:00Z/{hoy}T23:59:59Z", "sortby": [{"field": "properties.eo:cloud_cover", "direction": "asc"}]}
+    r = httpx.post("https://earth-search.aws.element84.com/v1/search", json=cuerpo, timeout=90); r.raise_for_status(); fs = r.json()["features"]
+    if not fs: raise RuntimeError("sin escenas Sentinel-2 en el marco")
+    elegidas = fs[:max_escenas]; por = {}
+    for f in elegidas: por.setdefault(f["properties"].get("s2:mgrs_tile", f["id"][:11]), []).append(f)
+    for f in fs[max_escenas:]:                                                                               # que cada tesela del marco tenga escenas suficientes
+        t = f["properties"].get("s2:mgrs_tile", f["id"][:11])
+        if len(por.get(t, [])) < 6 and t in por: por[t].append(f); elegidas.append(f)
+    cs = 10.0; W = int(round((b[2] - b[0]) / cs)); H = int(round((b[3] - b[1]) / cs)); tr = from_origin(b[0], b[3], (b[2] - b[0]) / W, (b[3] - b[1]) / H)
+    print(f"  satélite: {len(elegidas)} escenas Sentinel-2 ({min(f['properties']['datetime'][:10] for f in elegidas)} a {max(f['properties']['datetime'][:10] for f in elegidas)}), marco {W}×{H} px a 10 m")
+
+    def leer(f):
+        env = dict(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif", GDAL_HTTP_MAX_RETRY="4", GDAL_HTTP_RETRY_DELAY="1", AWS_NO_SIGN_REQUEST="YES")
+        try:
+            with rasterio.Env(**env):
+                with rasterio.open(f["assets"]["visual"]["href"]) as s1, WarpedVRT(s1, crs=f"EPSG:{UTM}", transform=tr, width=W, height=H, resampling=Resampling.bilinear, src_nodata=0, nodata=0) as v1: rgb = v1.read([1, 2, 3])
+                with rasterio.open(f["assets"]["scl"]["href"]) as s2, WarpedVRT(s2, crs=f"EPSG:{UTM}", transform=tr, width=W, height=H, resampling=Resampling.nearest) as v2: scl = v2.read(1)
+            return np.moveaxis(rgb, 0, 2), scl
+        except Exception as ex:
+            print("    (escena omitida:", f["id"], type(ex).__name__, str(ex)[:60], ")"); return None
+    with ThreadPoolExecutor(6) as ex: res = list(ex.map(leer, elegidas))
+    res = [x for x in res if x is not None and x[0].any()]
+    if not res: raise RuntimeError("no se pudo leer ninguna escena")
+    N = len(res); rgbs = np.stack([x[0] for x in res]); malas = np.stack([np.isin(x[1], (0, 1, 3, 8, 9, 10)) for x in res]); del res
+    k = np.ones((3, 3), np.uint8); malas = np.stack([cv2.dilate(m.astype(np.uint8), k, iterations=2).astype(bool) for m in malas])    # nube + borde de nube/sombra
+    sin_dato = ~rgbs.any(3); malas |= sin_dato; out = np.zeros((H, W, 3), np.float32)
+    for r0 in range(0, H, 256):
+        r1 = min(H, r0 + 256); x = rgbs[:, r0:r1].astype(np.float32); x[malas[:, r0:r1]] = np.nan
+        with np.errstate(all="ignore"):
+            import warnings
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore"); med = np.nanmedian(x, axis=0)
+                y = rgbs[:, r0:r1].astype(np.float32); y[sin_dato[:, r0:r1]] = np.nan; med2 = np.nanmedian(y, axis=0)                  # respaldo: sin máscara de nubes
+        hueco = np.isnan(med); med[hueco] = med2[hueco]; out[r0:r1] = med
+    pend = np.isnan(out[..., 0])
+    if pend.any():
+        from scipy import ndimage as ndi
+        _, (iy, ix) = ndi.distance_transform_edt(pend, return_indices=True); out = out[iy, ix]
+    rgb = np.clip(out, 0, 255).astype(np.uint8); fuente = f"Sentinel-2 L2A (Copernicus/ESA), mediana sin nubes de {N} escenas"
+    destino = ancho or W * 2                                                                                  # ×2 suave: a 10 m nativos se ve a bloques al acercarse
+    rgb = _estirar(rgb)
+    if destino != W: rgb = cv2.resize(rgb, (destino, int(round(H * destino / W))), interpolation=cv2.INTER_CUBIC if destino > W else cv2.INTER_AREA)
+    return _nitidez(rgb, 0.35, 1.4), fuente, 10.0
+
+
+def _satelite_esri(b, trabajo, ancho=8192, max_px=1.6e8):
+    """Esri World Imagery (la más nítida: ~1–3 m en RD). Teselas web-mercator → remuestreo al marco UTM. Úsala respetando los términos de Esri."""
+    from concurrent.futures import ThreadPoolExecutor
+    w, s, e, n = _lonlat(b); lat0 = math.radians((s + n) / 2)
+    def mpix(z): return 156543.03392 * math.cos(lat0) / 2 ** z
+    Wm = b[2] - b[0]; Hm = b[3] - b[1]
+    z = 17
+    while z > 12 and (Wm / mpix(z)) * (Hm / mpix(z)) > max_px: z -= 1
+    def tx(lon, z): return (lon + 180) / 360 * 2 ** z
+    def ty(lat, z): la = math.radians(lat); return (1 - math.log(math.tan(la) + 1 / math.cos(la)) / math.pi) / 2 * 2 ** z
+    x0, x1 = int(math.floor(tx(w, z))), int(math.floor(tx(e, z))); y0, y1 = int(math.floor(ty(n, z))), int(math.floor(ty(s, z)))
+    tiles = [(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)]
+    print(f"  satélite Esri: zoom {z} (~{mpix(z):.1f} m/px), {len(tiles)} teselas…")
+    mos = np.zeros(((y1 - y0 + 1) * 256, (x1 - x0 + 1) * 256, 3), np.uint8); cli = httpx.Client(timeout=60, headers={"User-Agent": "terreno-papel/1.0"}, limits=httpx.Limits(max_connections=24))
+    def baja(t):
+        x, y = t; url = f"https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+        for k in range(4):
+            try:
+                r = cli.get(url); r.raise_for_status(); im = cv2.imdecode(np.frombuffer(r.content, np.uint8), cv2.IMREAD_COLOR)
+                if im is not None: mos[(y - y0) * 256:(y - y0 + 1) * 256, (x - x0) * 256:(x - x0 + 1) * 256] = im[..., ::-1]; return True
+            except Exception: time.sleep(1 + k)
+        return False
+    with ThreadPoolExecutor(24) as ex: ok = list(ex.map(baja, tiles))
+    if sum(ok) < 0.9 * len(tiles): raise RuntimeError(f"solo {sum(ok)}/{len(tiles)} teselas")
+    Wp = ancho; Hp = int(round(Hm * Wp / Wm)); cs = Wm / Wp; E = b[0] + (np.arange(Wp) + 0.5) * cs
+    T = Transformer.from_crs(UTM, 4326, always_xy=True); fac = (Wm / mpix(z)) / Wp
+    if fac > 1.25: mos = cv2.GaussianBlur(mos, (0, 0), 0.45 * fac)                                            # filtro antes de reducir (evita dentado)
+    rgb = np.zeros((Hp, Wp, 3), np.uint8)
+    for r0 in range(0, Hp, 512):                                                                                # por bandas: poca memoria
+        r1 = min(Hp, r0 + 512); N = b[3] - (np.arange(r0, r1) + 0.5) * cs; EE, NN = np.meshgrid(E, N); lon, lat = T.transform(EE, NN); la = np.radians(lat)
+        mx = ((lon + 180) / 360 * 2 ** z - x0) * 256; my = ((1 - np.log(np.tan(la) + 1 / np.cos(la)) / math.pi) / 2 * 2 ** z - y0) * 256
+        rgb[r0:r1] = cv2.remap(mos, mx.astype(np.float32), my.astype(np.float32), cv2.INTER_LINEAR)
+    return rgb, "Esri World Imagery (Esri, Maxar, Earthstar Geographics, comunidad GIS)", cs
+
+
+def _fusionar(esri, sen):
+    """Sustituye en `esri` las nubes y sus sombras por `sen` (Sentinel-2 sin nubes, ya al mismo tamaño), igualando el color con los píxeles sin nube."""
+    Hp, Wp = esri.shape[:2]; k = 4; q = (Wp // k, Hp // k)
+    pq = cv2.resize(esri, q, interpolation=cv2.INTER_AREA).astype(np.int16); mn = pq.min(2); croma = pq.max(2) - mn
+    m = ((mn > 135) & (croma < 42)).astype(np.uint8)                                                            # blanco/gris claro, poco color: nube
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8)); n, lab, st, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
+    nube = np.zeros_like(m)
+    for i in range(1, n):
+        if st[i, cv2.CC_STAT_AREA] >= 140: nube[lab == i] = 1                                                   # techos sueltos se quedan; las nubes son manchas grandes
+    if nube.sum() == 0: return esri, 0.0
+    nube = cv2.dilate(nube, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (19, 19)))
+    lum = pq.astype(np.float32).mean(2); loc = cv2.GaussianBlur(lum, (0, 0), 30)                                # sombras: zonas mucho más oscuras que su entorno, cerca de una nube
+    sombra = ((lum < 0.62 * loc) & (cv2.dilate(nube, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (61, 61))) > 0)).astype(np.uint8)
+    sombra = cv2.morphologyEx(sombra, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)); m2 = cv2.dilate(nube | sombra, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13)))
+    frac = float(m2.mean())
+    alfa = cv2.GaussianBlur(cv2.resize(m2.astype(np.float32), (Wp, Hp), interpolation=cv2.INTER_LINEAR), (0, 0), 12)
+    w = (m2 == 0).astype(np.float32); sq = cv2.resize(sen, q, interpolation=cv2.INTER_AREA).astype(np.float32); eq = pq.astype(np.float32)
+    def local(x, sg):                                                                                           # media del color alrededor del hueco (solo píxeles sin nube)
+        return np.dstack([cv2.GaussianBlur(x[..., c] * w, (0, 0), sg) for c in range(3)]) / np.maximum(cv2.GaussianBlur(w, (0, 0), sg)[..., None], 1e-4)
+    ganancia = np.ones_like(eq)
+    for sg, minw in ((25, 0.04), (90, 0.0)):                                                                    # escala local; si el hueco es grande, una más amplia
+        ge, gs = local(eq, sg), local(sq, sg); g = np.clip(ge / np.maximum(gs, 1.0), 0.55, 1.6); ok = (cv2.GaussianBlur(w, (0, 0), sg) > minw)[..., None]
+        ganancia = np.where((ganancia == 1) & ok, g, ganancia) if sg == 25 else np.where(ok | (ganancia != 1), ganancia, g)
+    aj = sen.astype(np.float32) * cv2.resize(ganancia, (Wp, Hp), interpolation=cv2.INTER_LINEAR)
+    out = esri.astype(np.float32) * (1 - alfa[..., None]) + np.clip(aj, 0, 255) * alfa[..., None]
+    return np.clip(out, 0, 255).astype(np.uint8), frac
+
+
+def _satelite_mixta(b, trabajo, ancho=8192):
+    """Lo más nítido sin nubes: Esri World Imagery como base y, donde Esri trae nubes y sombras de nube, Sentinel-2 sin nubes con el color igualado."""
+    esri, f1, r1 = _satelite_esri(b, trabajo, ancho=ancho); Hp, Wp = esri.shape[:2]
+    sen, f2, _ = _satelite_sentinel(b, trabajo, ancho=Wp)
+    if sen.shape[:2] != (Hp, Wp): sen = cv2.resize(sen, (Wp, Hp), interpolation=cv2.INTER_CUBIC)
+    out, frac = _fusionar(esri, sen)
+    if frac == 0: print("  satélite mixto: Esri sin nubes visibles en este marco"); return esri, f1, r1
+    print(f"  satélite mixto: {100 * frac:.1f} % del marco (nubes y sombras de Esri) reemplazado con Sentinel-2")
+    return out, f"{f1}; nubes sustituidas con {f2}", r1
+
+
+def capa_satelite(b, trabajo, salida, fuente="sentinel", ancho=None, calidad=86):
+    """Imagen satelital sin nubes alineada con la hoja → satelite.jpg. fuente: "mixta" (Esri nítida + Sentinel-2 donde Esri trae nubes), "sentinel" (10 m, mediana sin nubes, datos libres) o "esri" (la más nítida, puede traer nubes)."""
+    try:
+        f0 = str(fuente).lower()
+        if f0.startswith("mix"): rgb, fte, res = _satelite_mixta(b, trabajo, ancho=ancho or 8192)
+        elif f0.startswith("esri"): rgb, fte, res = _satelite_esri(b, trabajo, ancho=ancho or 8192)
+        else: rgb, fte, res = _satelite_sentinel(b, trabajo, ancho=ancho)
+        ruta = os.path.join(salida, "satelite.jpg"); Image.fromarray(rgb).save(ruta, quality=calidad, optimize=True, subsampling=1)
+        print(f"  satélite: {rgb.shape[1]}×{rgb.shape[0]} px, {os.path.getsize(ruta) / 1e6:.1f} MB · {fte}")
+        return dict(f="satelite.jpg", fuente=fte, res=round(res, 1))
+    except Exception as e:
+        print("  (satélite no disponible:", repr(e)[:160], ")"); return None
