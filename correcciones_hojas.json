@@ -115,5 +115,11 @@
     "s": "hoja"
    }
   ]
+ },
+ "6172 II": {
+  "_nota": "Villa Altagracia (ed. 2000). «Monte Mogote» (GeoNames) se rotula como «Loma Novillero»; la cota queda la del DEM.",
+  "renombrar": {
+   "Monte Mogote": "Loma Novillero"
+  }
  }
 }
