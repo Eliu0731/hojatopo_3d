@@ -3,7 +3,7 @@
     import panel_terreno as pt
     pt.mostrar()                       # o pt.mostrar(extras=EXTRAS, excluir=EXCLUIR, ...) con tus correcciones
 """
-import os, re, html, shutil, traceback
+import os, re, json, html, shutil, traceback
 
 import catalogo_utexas as cat
 
@@ -67,8 +67,17 @@ def mostrar(hoja_inicial="Bonao", extras=None, excluir=(), pueblos_extra=None, e
     sep_km = W.FloatSlider(value=1.7, min=0.5, max=5.0, step=0.1, description="Separación (km)", style=est, layout=lay)
     n_pueblos = W.IntSlider(value=10, min=1, max=30, description="Pueblos", style=est, layout=lay)
     n_rios = W.IntSlider(value=7, min=1, max=20, description="Ríos", style=est, layout=lay)
+    c_rutas = W.Checkbox(value=True, description="Rutas al Pico Duarte (La Ciénaga, Mata Grande y Sabaneta)", indent=False, layout=W.Layout(width="480px"))
+    try: con_rutas = {k for k, v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "correcciones_hojas.json"), encoding="utf-8")).items() if v.get("rutas")}
+    except Exception: con_rutas = set()
+
+    def al_rutas(_=None):
+        try: h = cat.desde_opcion(hoja.value, cat.cargar_catalogo(actualizar=False))
+        except Exception: h = None
+        c_rutas.layout.display = "" if h and h["hoja"] in con_rutas else "none"
+    hoja.observe(al_rutas, names="value"); al_rutas()
     nombres_txt = W.HTML("<small>Picos y montañas salen de GeoNames con la altura del relieve; pueblos y ríos, de OpenStreetMap y GeoNames. "
-                         "En el visor se encienden y apagan con sus botones.</small>")
+                         "En el visor se encienden y apagan con sus botones. Las rutas solo salen en la hoja de Manabao.</small>")
 
     def al_nombres(_=None):
         n_picos.disabled = sep_km.disabled = not (c_picos.value or c_montanas.value)
@@ -134,6 +143,7 @@ def mostrar(hoja_inicial="Bonao", extras=None, excluir=(), pueblos_extra=None, e
                                  n_pueblos=n_pueblos.value, n_rios=n_rios.value, osm=c_pueblos.value or c_rios.value,
                                  pueblos_extra=pueblos_extra, excluir_pueblos=excluir_pueblos, excluir_rios=excluir_rios,
                                  capa_picos=c_picos.value, capa_montanas=c_montanas.value, capa_pueblos=c_pueblos.value, capa_rios=c_rios.value,
+                                 capa_rutas=c_rutas.value,
                                  fuente_dem=dem.value, res_dem=float(res_dem.value),
                                  geologia=geologia.value, construida=construida.value,
                                  satelite=satelite.value, ancho_satelite=int(res_sat.value), progreso=_prog)
@@ -152,7 +162,7 @@ def mostrar(hoja_inicial="Bonao", extras=None, excluir=(), pueblos_extra=None, e
     ui = W.VBox([
         W.HTML("<h3 style='margin:4px 0'>Terreno de papel · hoja topográfica 1:50 000 → 3D interactivo</h3>"),
         W.HTML("<b>Hoja</b>"), hoja, hoja_txt, caja_propio, autor,
-        W.HTML("<b>Nombres en el mapa</b>"), W.HBox([c_pueblos, c_picos, c_montanas, c_rios]), n_picos, sep_km, n_pueblos, n_rios, nombres_txt,
+        W.HTML("<b>Nombres en el mapa</b>"), W.HBox([c_pueblos, c_picos, c_montanas, c_rios]), c_rutas, n_picos, sep_km, n_pueblos, n_rios, nombres_txt,
         W.HTML("<b>Relieve</b>"), dem, res_dem,
         W.HTML("<b>Capas del visor</b>"), satelite, res_sat, W.HBox([geologia, construida]), capas_txt,
         b_gen, barra, txt, caja_reg, salida,

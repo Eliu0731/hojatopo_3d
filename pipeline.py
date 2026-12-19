@@ -279,12 +279,88 @@ def elegir_rios(osm, b, n=7, excluir=(), min_rio_km=2.5, min_arroyo_km=7.0, tol_
     return [{k: v for k, v in r.items() if k != "km"} | dict(km=round(r["km"], 1)) for r in out]
 
 
+# ----------------------------------------------------------------------------- rutas (GeoJSON de líneas) recortadas a la hoja
+COLORES_RUTA = ["#e3261c", "#f5c518", "#9b4dca", "#2fb7ff", "#ff8a1f", "#ffffff"]          # rojo, amarillo, morado y, si hay más, otros (como zona3D)
+
+
+def _simplificar(xy, tol):
+    """Douglas-Peucker sobre (x, y) en metros; devuelve los índices que quedan."""
+    n = len(xy)
+    if n < 3: return list(range(n))
+    a = np.asarray(xy, float); keep = np.zeros(n, bool); keep[0] = keep[-1] = True; pila = [(0, n - 1)]
+    while pila:
+        i, j = pila.pop()
+        if j <= i + 1: continue
+        p, q = a[i], a[j]; d = q - p; L = math.hypot(*d); seg = a[i + 1:j] - p
+        dist = np.abs(seg[:, 0] * d[1] - seg[:, 1] * d[0]) / L if L > 0 else np.hypot(seg[:, 0], seg[:, 1])
+        k = int(dist.argmax())
+        if dist[k] > tol: keep[i + 1 + k] = True; pila += [(i, i + 1 + k), (i + 1 + k, j)]
+    return list(np.nonzero(keep)[0])
+
+
+def _recortar(p, q):
+    """Recorta el segmento p-q (en u, v) al cuadrado [0,1]² (Liang-Barsky). Devuelve (p', q') o None."""
+    t0, t1 = 0.0, 1.0; dx, dy = q[0] - p[0], q[1] - p[1]
+    for pk, qk in ((-dx, p[0]), (dx, 1 - p[0]), (-dy, p[1]), (dy, 1 - p[1])):
+        if pk == 0:
+            if qk < 0: return None
+        else:
+            t = qk / pk
+            if pk < 0: t0 = max(t0, t)
+            else: t1 = min(t1, t)
+            if t0 > t1: return None
+    return (p[0] + t0 * dx, p[1] + t0 * dy), (p[0] + t1 * dx, p[1] + t1 * dy)
+
+
+def rutas_en_hoja(archivos, b, tol=5.0):
+    """Lee rutas (GeoJSON con LineString o MultiLineString) y las recorta a la hoja b (UTM).
+    Devuelve [dict(n, c=color, autor, url, fuente, p=[[[u, v], ...], ...], recortada, km)] solo con las que entran en la hoja."""
+    T = Transformer.from_crs(4326, UTM, always_xy=True); W_m, H_m = b[2] - b[0], b[3] - b[1]
+    salida = []; k = 0
+    for f in archivos:
+        try: gj = json.load(open(f, encoding="utf-8"))
+        except Exception as e: print("  (no pude leer la ruta", os.path.basename(f), ":", e, ")"); continue
+        for ft in gj.get("features") or [gj]:
+            geo = ft.get("geometry") or {}; pr = ft.get("properties") or {}
+            cs = [geo["coordinates"]] if geo.get("type") == "LineString" else geo.get("coordinates", []) if geo.get("type") == "MultiLineString" else []
+            color = pr.get("color") or COLORES_RUTA[k % len(COLORES_RUTA)]; k += 1
+            runs, km, fuera = [], 0.0, False
+            for linea in cs:
+                if len(linea) < 2: continue
+                xs, ys = T.transform([c[0] for c in linea], [c[1] for c in linea])
+                km += float(np.hypot(np.diff(xs), np.diff(ys)).sum()) / 1000
+                uv = [((x - b[0]) / W_m, (b[3] - y) / H_m) for x, y in zip(xs, ys)]
+                cur = []
+                for i in range(len(uv) - 1):
+                    r = _recortar(uv[i], uv[i + 1])
+                    if r is None:
+                        fuera = True
+                        if len(cur) > 1: runs.append(cur)
+                        cur = []; continue
+                    a, c2 = r
+                    if a != uv[i]: fuera = True
+                    if not cur: cur = [a]
+                    cur.append(c2)
+                    if c2 != uv[i + 1]:
+                        fuera = True
+                        if len(cur) > 1: runs.append(cur)
+                        cur = []
+                if len(cur) > 1: runs.append(cur)
+            runs = [[[round(r[i][0], 5), round(r[i][1], 5)] for i in _simplificar([(u * W_m, v * H_m) for u, v in r], tol)] for r in runs]
+            runs = [r for r in runs if len(r) > 1]
+            if runs:
+                salida.append(dict(n=pr.get("nombre") or pr.get("name") or os.path.splitext(os.path.basename(f))[0], c=color, autor=pr.get("autor", ""),
+                                   url=pr.get("url", ""), fuente=pr.get("fuente", ""), p=runs, recortada=fuera, km=round(km, 1)))
+    return salida
+
+
 # ----------------------------------------------------------------------------- principal
 def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=None, n_picos=18, sep_km=1.7, extras=None, excluir=(),
              ancho_tex=6144, res_dem=30.0, fuente_dem="gem15", geonames=True, correcciones=True, alturas=None, renombrar=None, minimo=None, n_pueblos=10, n_rios=7, osm=True, pueblos_extra=None, excluir_pueblos=(), excluir_rios=(), linea="TERRENO DE PAPEL · REPÚBLICA DOMINICANA", trabajo="trabajo",
              geologia=True, construida=True, pdf_geologia=None, ancho_capas=4096, satelite=None, ancho_satelite=None, progreso=None,
-             capa_picos=True, capa_montanas=True, capa_pueblos=True, capa_rios=True):
+             capa_picos=True, capa_montanas=True, capa_pueblos=True, capa_rios=True, capa_rutas=True):
     """capa_picos / capa_montanas / capa_pueblos / capa_rios: qué nombres se rotulan (picos = PK de GeoNames; montañas = lomas, montes, cordilleras).
+    capa_rutas: dibuja las rutas que correcciones_hojas.json da para esa hoja (hoy, las del Pico Duarte en Manabao).
     progreso: función opcional progreso(fraccion, texto) que recibe el avance (0-1) y la etapa, para la barra del cuaderno."""
     def _p(f, t):
         if progreso:
@@ -339,6 +415,10 @@ def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=No
         if not capa_pueblos: pueblos = []
         if not capa_rios: rios = []
         print("  pueblos:", ", ".join(p["n"] for p in pueblos) or "—"); print("  ríos:", ", ".join(f"{r['n']} ({r['km']} km)" for r in rios) or "—")
+    rutas = []
+    if capa_rutas and corr.get("rutas"):
+        _p(0.62, "Trazando las rutas…"); rutas = rutas_en_hoja([os.path.join(AQUI, f) for f in corr["rutas"]], b)
+        print("  rutas:", ", ".join(r["n"] + (" (tramo dentro de la hoja)" if r["recortada"] else "") for r in rutas) or "—")
     capas = {}                                                                                              # capas que se encienden y apagan en el visor
     if geologia or construida or satelite:
         import capas as _cp
@@ -370,11 +450,11 @@ def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=No
     if cerca: picos = [p for p in picos if p is not cerca[0]]
     lista = [mx] + [dict(n=p["n"], u=round(p["u"], 4), v=round(p["v"], 4), z=p["z"], s=p["s"]) for p in picos]
     cred = (f"Mapa: Instituto Cartográfico Militar RD / DMA, serie E733 hoja {info['hoja']}, ed. {info['anio']} (Perry-Castañeda Library, UT Austin)" if info
-            else "Mapa: hoja topográfica 1:50 000") + f" · Relieve: {credito_dem} · Nombres: GeoNames" + (" · Ríos y pueblos: © colaboradores de OpenStreetMap" if osm else "") + (f" · Satélite: {capas['satelite']['fuente']}" if "satelite" in capas else "") + (f" · Geología: {capas['geologia']['fuente']}" if "geologia" in capas else "") + (f" · Edificios: {capas['construida']['fuente']}" if "construida" in capas else "") + (f" · Elaboración: {autor}" if autor else "")
+            else "Mapa: hoja topográfica 1:50 000") + f" · Relieve: {credito_dem} · Nombres: GeoNames" + (" · Ríos y pueblos: © colaboradores de OpenStreetMap" if osm else "") + (f" · Satélite: {capas['satelite']['fuente']}" if "satelite" in capas else "") + (f" · Geología: {capas['geologia']['fuente']}" if "geologia" in capas else "") + (f" · Edificios: {capas['construida']['fuente']}" if "construida" in capas else "") + ((" · Rutas: " + ", ".join(sorted({r["fuente"] or "archivo" for r in rutas})) + " (" + ", ".join(r["autor"] for r in rutas if r["autor"]) + ")") if rutas else "") + (f" · Elaboración: {autor}" if autor else "")
     datos = dict(w=round(W_m / 1000, 3), h=round(H_m / 1000, 3), zmin=zmin, zmax=zmax, doff=doff, peaks=lista,
                  max=mx,
                  min={**dict(u=round(min(0.995, i_n / (w - 1)), 4), v=round(jn / (h - 1), 4), z=int(round(zmin)), s="DEM"), **(minimo or {})},
-                 pueblos=pueblos, rios=rios, titulo=titulo, sub=(f"Hoja topográfica {info['hoja']} · escala 1:50 000" if info else "Hoja topográfica · escala 1:50 000"),
+                 pueblos=pueblos, rios=rios, rutas=rutas, titulo=titulo, sub=(f"Hoja topográfica {info['hoja']} · escala 1:50 000" if info else "Hoja topográfica · escala 1:50 000"),
                  linea=linea, credito=cred, a1988=str(info.get("anio") or ""), capas=capas)
     json.dump(datos, open(os.path.join(salida, "datos.json"), "w", encoding="utf-8"), ensure_ascii=False)
     shutil.copy(os.path.join(AQUI, "plantilla", "index.html"), os.path.join(salida, "index.html")); open(os.path.join(salida, ".nojekyll"), "w").close()

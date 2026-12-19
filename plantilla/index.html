@@ -30,7 +30,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:ui-monospace,SFMono-R
 .nota.pueblo.c1 .caja{font-size:15px} .nota.pueblo.c2 .caja,.nota.pueblo.c3 .caja{font-size:12.5px} .nota.pueblo.c4 .caja{font-size:10.5px;letter-spacing:.12em}
 .nota.rio .caja{bottom:4px;font:italic 600 12.5px Georgia,'Times New Roman',serif;letter-spacing:.07em;color:#165c8a;
   text-shadow:0 0 3px #f6efd9,0 0 3px #f6efd9,0 0 6px #f6efd9,0 0 9px rgba(246,239,217,.95)}
-.video #barra,.video #mostrar,.video #player,.video #lat,.video #ley{display:none}.video *{transition:none!important}
+.video #barra,.video #mostrar,.video #player,.video #lat,.video #ley,.video #rut,.video #perf{display:none}.video *{transition:none!important}
 header{position:fixed;left:18px;top:14px;pointer-events:none}
 header .t{font-size:10.5px;letter-spacing:.2em;color:var(--ink2)}
 header h1{margin:3px 0 0;font:600 38px/1 Georgia,'Times New Roman',serif;letter-spacing:.1em}
@@ -78,6 +78,24 @@ footer{position:fixed;left:0;right:0;bottom:7px;text-align:center;font-size:9px;
 #ley .u div span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:#d9d0ba}
 #ley small{display:block;margin-top:6px;color:#a79d86;font-size:9.5px}
 #grabando{position:fixed;right:16px;top:14px;display:none;padding:5px 12px;border-radius:14px;background:rgba(150,20,30,.88);color:#fff;font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;pointer-events:none;z-index:6}
+#rut{position:fixed;right:14px;bottom:256px;width:min(310px,60vw);max-height:max(120px,calc(100vh - 400px));overflow:auto;display:none;padding:10px 12px 8px;border-radius:12px;background:rgba(30,27,23,.92);color:#f1ead8;box-shadow:0 8px 24px rgba(0,0,0,.25);font:10.5px/1.3 ui-monospace,Menlo,Consolas,monospace;transition:transform .35s ease,opacity .3s;scrollbar-width:thin}
+#rut.v{display:block}#rut.oculta{opacity:0;pointer-events:none;transform:translateX(360px)}
+#rut h3{margin:0 0 7px;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:#e9c79a}
+#rut label{display:flex;gap:7px;align-items:flex-start;margin:0 0 6px;cursor:pointer}
+#rut label input{margin:1px 0 0;accent-color:#e0653a}
+#rut label i{flex:none;width:18px;height:5px;margin-top:5px;border-radius:3px}
+#rut label small{display:block;color:#a79d86;font-size:9.5px}
+#rut .fila{display:flex;align-items:center;gap:7px;margin:7px 0 0;flex-wrap:wrap}
+#rut .fila button{border-color:rgba(255,255,255,.35);color:#f1ead8;padding:4px 10px;font-size:10px}
+#rut .fila input[type=range]{width:90px;accent-color:#e0653a}
+#rut select{font:inherit;font-size:10px;max-width:100%;background:#2b2720;color:#f1ead8;border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:2px 4px}
+#rut .pie{margin-top:6px;color:#a79d86;font-size:9.5px}#rut .pie a{color:#e9c79a}
+#perf{position:fixed;left:14px;bottom:146px;width:min(680px,calc(100% - 380px));height:max(140px,18vh);display:none;border-radius:12px;background:rgba(30,27,23,.92);box-shadow:0 8px 24px rgba(0,0,0,.25);transition:opacity .3s}
+#perf.v{display:block}#perf.oculta{opacity:0;pointer-events:none}
+#perf canvas{width:100%;height:100%;display:block;cursor:crosshair}
+#perf .x{position:absolute;right:8px;top:4px;color:#a79d86;cursor:pointer;font-size:14px;padding:0 4px}#perf .x:hover{color:#fff}
+body.conperfil #ley{bottom:calc(max(140px,18vh) + 158px)}
+@media (max-width:640px){#perf{width:calc(100% - 28px);bottom:200px}}
 button#grab.on{background:#8a1f28;border-color:#8a1f28;color:#fff}
 @media (max-width:640px){header h1{font-size:28px}#barra{border-radius:18px;bottom:26px}#barra .corto{width:70px}}
 </style>
@@ -94,11 +112,13 @@ button#grab.on{background:#8a1f28;border-color:#8a1f28;color:#fff}
   <div class="g tl"><span class="tick on" id="t0">1988</span><input id="ed" type="range" min="0" max="100" value="0" aria-label="Edición"><span class="tick" id="t1">Actual</span></div>
   <div class="g"><span>Color</span><input id="co" class="corto" type="range" min="0" max="100" value="40" aria-label="Color por altura"></div>
   <div class="g"><span>Relieve</span><input id="ex" class="corto" type="range" min="10" max="50" value="26" aria-label="Exageración vertical"><span id="exv">2,6×</span></div>
-  <button id="bn" class="on">Cumbres</button><button id="bp" class="on">Pueblos</button><button id="br" class="on">Ríos</button><button id="bs" style="display:none" title="Imagen satelital sin nubes"></button><span class="g" id="sow" style="display:none"><input id="so" class="corto" type="range" min="10" max="100" value="100" aria-label="Opacidad del satélite"></span><button id="bg" style="display:none" title="Unidades geológicas del SGN (1:50 000)">Geología</button><span class="g" id="gow" style="display:none"><input id="go" class="corto" type="range" min="10" max="100" value="72" aria-label="Opacidad de la geología"></span><button id="bc" style="display:none" title="Huella de los edificios (Overture Maps)">Huella construida</button><button id="rst">Vista general</button><button id="fs" title="Pantalla completa (tecla F)">⛶ Pantalla completa</button><button id="grab" title="Graba el vuelo guiado en video con títulos y nombres (MP4 en Chrome; WebM en otros)">● Grabar video</button><button id="ocultar" title="Ocultar controles (tecla H)">▾ Ocultar</button>
+  <button id="bn" class="on">Cumbres</button><button id="bp" class="on">Pueblos</button><button id="br" class="on">Ríos</button><button id="bs" style="display:none" title="Imagen satelital sin nubes"></button><span class="g" id="sow" style="display:none"><input id="so" class="corto" type="range" min="10" max="100" value="100" aria-label="Opacidad del satélite"></span><button id="bg" style="display:none" title="Unidades geológicas del SGN (1:50 000)">Geología</button><span class="g" id="gow" style="display:none"><input id="go" class="corto" type="range" min="10" max="100" value="72" aria-label="Opacidad de la geología"></span><button id="bc" style="display:none" title="Huella de los edificios (Overture Maps)">Huella construida</button><button id="bru" style="display:none" title="Rutas de senderismo sobre el relieve, con su perfil topográfico">Rutas</button><button id="rst">Vista general</button><button id="fs" title="Pantalla completa (tecla F)">⛶ Pantalla completa</button><button id="grab" title="Graba el vuelo guiado en video con títulos y nombres (MP4 en Chrome; WebM en otros)">● Grabar video</button><button id="ocultar" title="Ocultar controles (tecla H)">▾ Ocultar</button>
 </div>
 <div id="lat"><button id="brj" title="Norte arriba"><svg viewBox="0 0 24 24"><g id="aguja"><path d="M12 2l4 10H8z" fill="#e0653a"/><path d="M12 22l-4-10h8z" fill="#cfc6b0"/></g></svg></button><button id="d2" title="Vista 2D / 3D">2D</button><button id="zi" title="Acercar">+</button><button id="zo" title="Alejar">−</button></div>
 <div id="player"><button id="pl" title="Reproducir / pausar el vuelo">▶</button><button id="pr" title="Volver al inicio">⏮</button><span id="tm">0:00 / 0:00</span><div id="sw"><input id="sc" type="range" min="0" max="1000" value="0" aria-label="Posición del vuelo"><div id="marcas"></div></div><button id="vl" title="Velocidad">1×</button></div>
 <div id="ley"></div>
+<div id="rut"></div>
+<div id="perf"><canvas id="pcan"></canvas><span class="x" id="pcerrar" title="Ocultar el perfil">✕</span></div>
 <footer id="cr"></footer>
 <div id="carga">CARGANDO EL TERRENO…</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -191,7 +211,26 @@ function construirRios(){grpR.children.forEach(m=>m.geometry.dispose()); grpR.cl
         for(const sg of [1,-1]){const xx=x+nx*sg, yy=y+ny*sg; P.push(xx,yy,toZ(zAt(xx/W+.5,.5-yy/H))+.02);}
         if(i){const q=base+(i-1)*2; I.push(q,q+1,q+2,q+1,q+3,q+2);}}}
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setIndex(I); const m=new THREE.Mesh(g,matR); m.renderOrder=2; grpR.add(m);});}
-function actualizarZ(){for(let r=0;r<NH;r++)for(let c=0;c<NW;c++)pos.setZ(r*NW+c,toZ(dem[r*NW+c])); pos.needsUpdate=true; geo.computeVertexNormals(); paredes(); construirRios();}
+// ---- rutas (las del Pico Duarte en la hoja de Manabao): cintas de color pegadas al relieve, una casilla por ruta y su perfil ----
+const RUTAS=datos.rutas||[]; const grpRu=new THREE.Group(); scene.add(grpRu); let anchoRuta=1;
+const rutas3d=RUTAS.map((r,i)=>({i,r,on:true,malla:null,perfil:null,mat:new THREE.MeshBasicMaterial({color:new THREE.Color(r.c),transparent:true,opacity:.97,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6,side:THREE.DoubleSide,depthWrite:false})}));
+function construirRutas(){for(const R3 of rutas3d){if(R3.malla){grpRu.remove(R3.malla); R3.malla.geometry.dispose();}
+    const an=.075*anchoRuta*Math.max(1,W/26); const P=[],I=[];
+    for(const run of R3.r.p){const pts=[]; for(let i=0;i<run.length-1;i++){const a=run[i],b=run[i+1]; const k=Math.max(1,Math.ceil(Math.hypot((b[0]-a[0])*W,(b[1]-a[1])*H)/.08)); for(let j=0;j<k;j++)pts.push([a[0]+(b[0]-a[0])*j/k,a[1]+(b[1]-a[1])*j/k]);} pts.push(run[run.length-1]);
+      const base=P.length/3;
+      for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)]; const dx=(b[0]-a[0])*W, dy=-(b[1]-a[1])*H, l=Math.hypot(dx,dy)||1, nx=-dy/l*an/2, ny=dx/l*an/2; const x=(pts[i][0]-.5)*W, y=(.5-pts[i][1])*H;
+        for(const sg of [1,-1]){const xx=x+nx*sg, yy=y+ny*sg; P.push(xx,yy,toZ(zAt(Math.min(1,Math.max(0,xx/W+.5)),Math.min(1,Math.max(0,.5-yy/H))))+.03);}
+        if(i){const q=base+(i-1)*2; I.push(q,q+1,q+2,q+1,q+3,q+2);}}}
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setIndex(I); const m=new THREE.Mesh(g,R3.mat); m.renderOrder=3; m.visible=R3.on; grpRu.add(m); R3.malla=m;}}
+function perfilDe(r){   // alturas del modelo de elevación (no del GPS) cada ~20 m a lo largo del tramo que entra en la hoja; null = la ruta sale de la hoja
+  const D=[],Z=[],U=[],V=[]; let d=0, sube=0, baja=0;
+  r.p.forEach((run,kk)=>{if(kk){D.push(d);Z.push(null);U.push(null);V.push(null);} let ref=null;
+    const add=(u,v)=>{const z=zAt(u,v); D.push(d); Z.push(z); U.push(u); V.push(v); if(ref===null)ref=z; else if(z-ref>=5){sube+=z-ref;ref=z;} else if(ref-z>=5){baja+=ref-z;ref=z;}};
+    for(let i=0;i<run.length-1;i++){const a=run[i],b=run[i+1]; const L=Math.hypot((b[0]-a[0])*W,(b[1]-a[1])*H); const n=Math.max(1,Math.ceil(L/.02));
+      for(let j=0;j<n;j++){add(a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n); d+=L/n;}}
+    add(run[run.length-1][0],run[run.length-1][1]);});
+  const zz=Z.filter(z=>z!==null); return {D,Z,U,V,largo:d,zmin:Math.min(...zz),zmax:Math.max(...zz),sube,baja};}
+function actualizarZ(){for(let r=0;r<NH;r++)for(let c=0;c<NW;c++)pos.setZ(r*NW+c,toZ(dem[r*NW+c])); pos.needsUpdate=true; geo.computeVertexNormals(); paredes(); construirRios(); construirRutas();}
 actualizarZ();
 // ---- notas (solo montañas y alturas extremas) ----
 const cont=$('#notas'); const notas=[]; const P3=(u,v)=>new THREE.Vector3((u-.5)*W,(.5-v)*H,0);
@@ -236,6 +275,51 @@ if(hayC)$('#bc').style.display='';
 if(hayS){$('#bs').style.display=''; $('#bs').textContent='Satélite'; $('#bs').title='Imagen satelital sin nubes · '+(CAP.satelite.fuente||'');}
 function capas(){uni.uSO.value=verS?opS:0; $('#bs').classList.toggle('on',verS); $('#sow').style.display=verS?'':'none'; uni.uGO.value=verG?opG:0; uni.uBO.value=verC?1:0; $('#bg').classList.toggle('on',verG); $('#bc').classList.toggle('on',verC); $('#gow').style.display=verG?'':'none'; $('#ley').classList.toggle('v',verG);}
 $('#bs').onclick=()=>{verS=!verS; capas();}; $('#so').oninput=e=>{opS=+e.target.value/100; capas();}; $('#bg').onclick=()=>{verG=!verG; capas();}; $('#bc').onclick=()=>{verC=!verC; capas();}; $('#go').oninput=e=>{opG=+e.target.value/100; capas();}; capas();
+// ---- rutas: casillas, grosor y perfil topográfico ----
+const RU=Q.get('rutas')!=='0'; let verRutas=RUTAS.length>0&&RU, PF={R:null,hover:-1,geo:null};
+const marca=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false})); marca.visible=false; marca.renderOrder=10; scene.add(marca);
+const escH=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const fmtKm=v=>v.toFixed(v<10?1:0).replace('.',',');
+if(RUTAS.length){$('#bru').style.display='';
+  const autores=[...new Set(RUTAS.map(r=>r.autor).filter(Boolean))], fuentes=[...new Set(RUTAS.map(r=>r.fuente).filter(Boolean))];
+  $('#rut').innerHTML='<h3>Rutas</h3>'+rutas3d.map(R3=>'<label><input type="checkbox" checked data-i="'+R3.i+'"><i style="background:'+R3.r.c+'"></i><div>'+escH(R3.r.n)+'<small>'+(R3.r.recortada?'tramo dentro de la hoja · ':'')+fmtKm(R3.r.km)+' km la ruta completa</small></div></label>').join('')
+    +'<div class="fila"><button id="rtodas">Apagar todas</button><span>Grosor</span><input id="rgro" type="range" min="0.5" max="2.5" step="0.1" value="1" aria-label="Grosor de las rutas"></div>'
+    +'<div class="fila"><label style="margin:0"><input type="checkbox" id="rperf"> Perfil topográfico</label><select id="rsel">'+rutas3d.map(R3=>'<option value="'+R3.i+'">'+escH(R3.r.n)+'</option>').join('')+'</select></div>'
+    +'<div class="pie">'+(fuentes.length?'Rutas de '+escH(fuentes.join(', '))+(autores.length?' ('+escH(autores.join(', '))+')':'')+'. ':'')+'Alturas del perfil: modelo de elevación de esta hoja.</div>';
+  const textoTodas=()=>{$('#rtodas').textContent=rutas3d.every(R3=>R3.on)?'Apagar todas':'Encender todas';};
+  $('#rut').querySelectorAll('label input[data-i]').forEach(c=>c.onchange=()=>{const R3=rutas3d[+c.dataset.i]; R3.on=c.checked; R3.malla.visible=c.checked; if(c.checked){$('#rsel').value=R3.i; if(PF.R)mostrarPerfil();} textoTodas();});
+  $('#rtodas').onclick=()=>{const on=!rutas3d.every(R3=>R3.on); rutas3d.forEach(R3=>{R3.on=on; R3.malla.visible=on;}); $('#rut').querySelectorAll('label input[data-i]').forEach(c=>c.checked=on); textoTodas();};
+  $('#rgro').oninput=e=>{anchoRuta=+e.target.value; construirRutas();};
+  $('#rperf').onchange=()=>mostrarPerfil(); $('#rsel').onchange=()=>{if($('#rperf').checked)mostrarPerfil();};
+  $('#pcerrar').onclick=()=>{$('#rperf').checked=false; mostrarPerfil();};}
+function rutasVisibles(){grpRu.visible=verRutas; $('#bru').classList.toggle('on',verRutas); $('#rut').classList.toggle('v',verRutas); if(!verRutas&&$('#rperf')){$('#rperf').checked=false;} mostrarPerfil();}
+$('#bru').onclick=()=>{verRutas=!verRutas; rutasVisibles();};
+function mostrarPerfil(){const on=verRutas&&$('#rperf')&&$('#rperf').checked; const R3=on?rutas3d[+$('#rsel').value]:null;
+  if(R3&&!R3.perfil)R3.perfil=perfilDe(R3.r); PF.R=R3; PF.hover=-1; marca.visible=false;
+  $('#perf').classList.toggle('v',!!R3); document.body.classList.toggle('conperfil',!!R3); if(R3)pintarPerfil();}
+function paso(v){const p=Math.pow(10,Math.floor(Math.log10(v))); return v/p<2?p*.5:v/p<5?p:p*2;}   // paso "redondo" para las rayas de los ejes
+function dibujarPerfil(g,w,h){const R3=PF.R, P=R3.perfil, F='ui-monospace,Menlo,Consolas,monospace'; const L=50,Rm=14,T=38,B=22, cw=w-L-Rm, chh=h-T-B;
+  const pz=paso((P.zmax-P.zmin)/3||100), z0=Math.floor(P.zmin/pz)*pz, z1=Math.max(z0+pz,Math.ceil(P.zmax/pz)*pz), dmax=P.largo||1;
+  const X=d=>L+d/dmax*cw, Y=z=>T+chh-(z-z0)/(z1-z0)*chh;
+  g.font='600 11px '+F; g.fillStyle='#e9c79a'; g.textAlign='left'; g.fillText('PERFIL TOPOGRÁFICO · '+R3.r.n.toUpperCase(),12,16);
+  g.font='10px '+F; g.fillStyle='#d9d0ba';
+  g.fillText(fmtKm(P.largo)+' km'+(R3.r.recortada?' dentro de la hoja':'')+'  ·  máx. '+fmt(Math.round(P.zmax))+' m  ·  mín. '+fmt(Math.round(P.zmin))+' m  ·  sube '+fmt(Math.round(P.sube))+' m  ·  baja '+fmt(Math.round(P.baja))+' m',12,30);
+  g.strokeStyle='rgba(255,255,255,.12)'; g.lineWidth=1; g.fillStyle='#a79d86'; g.textAlign='right';
+  for(let z=z0;z<=z1+1e-6;z+=pz){g.beginPath(); g.moveTo(L,Y(z)); g.lineTo(L+cw,Y(z)); g.stroke(); g.fillText(fmt(z)+' m',L-6,Y(z)+3);}
+  const pd=paso(dmax/6); g.textAlign='center'; for(let d=0;d<=dmax+1e-6;d+=pd)g.fillText(fmtKm(d)+' km',X(d),T+chh+15);
+  const tramos=[]; let cur=[]; P.Z.forEach((z,i)=>{if(z===null){if(cur.length)tramos.push(cur); cur=[];} else cur.push(i);}); if(cur.length)tramos.push(cur);
+  const col=new THREE.Color(R3.r.c), rgb=Math.round(col.r*255)+','+Math.round(col.g*255)+','+Math.round(col.b*255);
+  for(const t of tramos){g.beginPath(); g.moveTo(X(P.D[t[0]]),Y(z0)); t.forEach(i=>g.lineTo(X(P.D[i]),Y(P.Z[i]))); g.lineTo(X(P.D[t[t.length-1]]),Y(z0)); g.closePath(); g.fillStyle='rgba('+rgb+',.28)'; g.fill();
+    g.beginPath(); t.forEach((i,k)=>k?g.lineTo(X(P.D[i]),Y(P.Z[i])):g.moveTo(X(P.D[i]),Y(P.Z[i]))); g.strokeStyle='rgb('+rgb+')'; g.lineWidth=2; g.stroke();}
+  if(PF.hover>=0&&P.Z[PF.hover]!==null){const i=PF.hover, x=X(P.D[i]), y=Y(P.Z[i]); g.strokeStyle='rgba(255,255,255,.6)'; g.lineWidth=1; g.beginPath(); g.moveTo(x,T); g.lineTo(x,T+chh); g.stroke();
+    g.beginPath(); g.arc(x,y,4,0,2*Math.PI); g.fillStyle='#fff'; g.fill(); const t=fmtKm(P.D[i])+' km · '+fmt(Math.round(P.Z[i]))+' m'; g.font='600 10.5px '+F; g.textAlign=x>L+cw-110?'right':'left'; g.fillStyle='#fff'; g.fillText(t,x+(g.textAlign==='right'?-8:8),Math.max(T+10,y-8));}
+  PF.geo={L,cw,dmax};}
+function pintarPerfil(){if(!PF.R)return; const c=$('#pcan'), r=c.getBoundingClientRect(), k=Math.min(devicePixelRatio||1,2); c.width=Math.round(r.width*k); c.height=Math.round(r.height*k); const g=c.getContext('2d'); g.setTransform(k,0,0,k,0,0); g.clearRect(0,0,r.width,r.height); dibujarPerfil(g,r.width,r.height);}
+$('#pcan').addEventListener('mousemove',ev=>{if(!PF.R||!PF.geo)return; const P=PF.R.perfil, r=$('#pcan').getBoundingClientRect(), d=(ev.clientX-r.left-PF.geo.L)/PF.geo.cw*PF.geo.dmax;
+  let bi=-1,bd=1e9; for(let i=0;i<P.D.length;i++){if(P.Z[i]===null)continue; const e=Math.abs(P.D[i]-d); if(e<bd){bd=e;bi=i;}} PF.hover=bi;
+  marca.visible=bi>=0; if(marca.visible){const p=P3(P.U[bi],P.V[bi]); marca.position.set(p.x,p.y,toZ(P.Z[bi])+.06);} pintarPerfil();});
+$('#pcan').addEventListener('mouseleave',()=>{PF.hover=-1; marca.visible=false; pintarPerfil();});
+if(RUTAS.length)rutasVisibles();
 // ---- vuelo guiado: viaja entre lugares y en cada uno hace una toma amplia y otra MACRO (muy cerca, con profundidad de campo) ----
 const G={rec:null,lienzo:null,ctx:null,trozos:[],tipo:''};   // grabación de video (se define más abajo)
 const cap=$('#cap'); let vuelo=null, VEL=1, macro=false;
@@ -293,7 +377,7 @@ if(!(document.documentElement.requestFullscreen||document.documentElement.webkit
 $('#fs').onclick=pc; addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey&&!e.altKey)pc();});
 document.addEventListener('fullscreenchange',()=>{$('#fs').textContent=document.fullscreenElement?'⛶ Salir':'⛶ Pantalla completa';});
 const barra=$('#barra'), bmos=$('#mostrar');
-const verBarra=v=>{barra.classList.toggle('oculta',!v); $('#player').classList.toggle('oculta',!v); $('#lat').classList.toggle('oculta',!v); $('#ley').classList.toggle('oculta',!v); bmos.classList.toggle('v',!v);};
+const verBarra=v=>{barra.classList.toggle('oculta',!v); $('#player').classList.toggle('oculta',!v); $('#lat').classList.toggle('oculta',!v); $('#ley').classList.toggle('oculta',!v); $('#rut').classList.toggle('oculta',!v); $('#perf').classList.toggle('oculta',!v); bmos.classList.toggle('v',!v);};
 $('#ocultar').onclick=()=>verBarra(false); bmos.onclick=()=>verBarra(true);
 addEventListener('keydown',e=>{if((e.key==='h'||e.key==='H')&&!e.ctrlKey&&!e.metaKey&&!e.altKey)verBarra(barra.classList.contains('oculta'));});
 $('#rst').onclick=()=>{if(vuelo)detenerVuelo(); cam.position.copy(HOME.p); ctl.target.copy(HOME.t); ctl.update();};
@@ -342,12 +426,13 @@ function empezarGrab(){
 function pararGrab(){const rec=G.rec; G.rec=null; if(rec&&rec.state!=='inactive')rec.stop(); $('#grab').textContent='● Grabar video'; $('#grab').classList.remove('on'); $('#grabando').style.display='none';}
 $('#grab').onclick=()=>{if(G.rec){if(vuelo)detenerVuelo(); else pararGrab();} else empezarGrab();};
 // ---- bucle ----
-function tam(){const w=innerWidth,h=innerHeight; R.setSize(w,h,false); cam.aspect=w/h; cam.fov=w<h?52:32; cam.updateProjectionMatrix(); if(comp){comp.setSize(w,h);}}
+function tam(){const w=innerWidth,h=innerHeight; R.setSize(w,h,false); cam.aspect=w/h; cam.fov=w<h?52:32; cam.updateProjectionMatrix(); if(comp){comp.setSize(w,h);} pintarPerfil();}
 addEventListener('resize',tam); tam();
 function frame(){
   if(vuelo)pasoVuelo(); else ctl.update();
   const dist=cam.position.distanceTo(ctl.target); const usarDoF=comp&&(vuelo||dist<22)&&Q.get('dof')!=='0'; const cm=vuelo?sstep(7,2.6,dist):0; macro=!!vuelo&&dist<4.6;
   if(usarDoF){bokeh.uniforms.focus.value=dist; bokeh.uniforms.aperture.value=.0055+.017*cm; bokeh.uniforms.maxblur.value=.011+.014*cm; comp.render();} else R.render(scene,cam);
+  if(marca.visible)marca.scale.setScalar(cam.position.distanceTo(marca.position)*.007);
   ubicarNotas(); brujula(); if(G.rec&&G.ctx)dibujarCuadro(G.ctx,G.k);}
 function loop(){requestAnimationFrame(loop); frame();}
 window.__api={iniciar(){frame(); if(!vuelo)iniciarVuelo(); vuelo.fijo=0; frame(); return vuelo.total;},fijar(s){if(vuelo){vuelo.fijo=Math.min(s,vuelo.total-1e-3); frame();}},listo:true};

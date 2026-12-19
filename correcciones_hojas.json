@@ -53,7 +53,10 @@
   "excluir_pueblos": [
    "La Ciénaga"
   ],
-  "n_pueblos": 9
+  "n_pueblos": 9,
+  "rutas": [
+   "rutas/pico_duarte_rutas.geojson"
+  ]
  },
  "6073 II": {
   "_nota": "Jarabacoa (ed. 1988, datum NAD27). Cotas y nombres leídos en la hoja impresa.",
