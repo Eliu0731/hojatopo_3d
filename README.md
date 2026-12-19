@@ -6,7 +6,7 @@ Funciona con las **121 hojas** de la República Dominicana (serie E733, NIMA/DMA
 ## En Google Colab
 [![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Eliu0731/hojatopo_3d/blob/main/terreno_papel_colab.ipynb)
 
-Abre el notebook con el botón, elige la hoja en la lista desplegable `HOJA` (nombre · número de hoja · año; la primera opción es para tu propio GeoPDF) y ejecuta de arriba abajo. El propio notebook descarga el código de este repositorio (no hay que subir ningún zip).
+Abre el notebook con el botón, elige la hoja en la lista desplegable `HOJA` (nombre · número de hoja · año; la primera opción es para tu propio GeoPDF) y ejecuta de arriba abajo. Mientras genera, una barra de llenado muestra el porcentaje y la etapa; se pone verde al terminar. El propio notebook descarga el código de este repositorio (no hay que subir ningún zip).
 
 ## Qué hace cada archivo
 - `pipeline.py` → `preparar(hoja)`: descarga y georreferencia la hoja (GeoPDF/LGIDict, NAD27→WGS84), recorta el marco, baja el relieve (GEM-15 de Google, 15 m, CC BY 4.0; si no responde, AWS Terrarium),

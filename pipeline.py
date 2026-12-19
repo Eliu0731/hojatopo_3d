@@ -281,10 +281,16 @@ def elegir_rios(osm, b, n=7, excluir=(), min_rio_km=2.5, min_arroyo_km=7.0, tol_
 # ----------------------------------------------------------------------------- principal
 def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=None, n_picos=18, sep_km=1.7, extras=None, excluir=(),
              ancho_tex=6144, res_dem=30.0, fuente_dem="gem15", geonames=True, correcciones=True, alturas=None, renombrar=None, minimo=None, n_pueblos=10, n_rios=7, osm=True, pueblos_extra=None, excluir_pueblos=(), excluir_rios=(), linea="TERRENO DE PAPEL · REPÚBLICA DOMINICANA", trabajo="trabajo",
-             geologia=True, construida=True, pdf_geologia=None, ancho_capas=4096, satelite=None, ancho_satelite=None):
+             geologia=True, construida=True, pdf_geologia=None, ancho_capas=4096, satelite=None, ancho_satelite=None, progreso=None):
+    """progreso: función opcional progreso(fraccion, texto) que recibe el avance (0-1) y la etapa, para la barra del cuaderno."""
+    def _p(f, t):
+        if progreso:
+            try: progreso(f, t)
+            except Exception: pass
     os.makedirs(trabajo, exist_ok=True); os.makedirs(salida, exist_ok=True)
     info = {}
     if pdf is None:
+        _p(0.02, "Descargando la hoja de la Biblioteca PCL…")
         info = cat.buscar(hoja, anio=anio); print("Hoja:", info["nombre"], info["hoja"], info["anio"]); pdf = cat.descargar(info, carpeta=os.path.join(trabajo, "hojas"))
     corr = {}
     if correcciones and info.get("hoja"):
@@ -297,10 +303,11 @@ def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=No
     incluir_pueblos = list(corr.get("pueblos_incluir", [])); renombrar_pueblos = corr.get("renombrar_pueblos", {})
     excluir_rios = list(corr.get("excluir_rios", [])) + list(excluir_rios or []); n_rios = corr.get("n_rios", n_rios); n_pueblos = corr.get("n_pueblos", n_pueblos)
     titulo = titulo or info.get("nombre") or os.path.splitext(os.path.basename(pdf))[0]
-    print("1/5 georreferenciando…"); tif = os.path.join(trabajo, "hoja_utm.tif"); georef(pdf, tif, dpi=300, res=4.0)
-    print("2/5 textura de la hoja…"); tex, b = textura_hoja(tif, ancho=ancho_tex)
+    _p(0.12, "Georreferenciando la hoja…"); print("1/5 georreferenciando…"); tif = os.path.join(trabajo, "hoja_utm.tif"); georef(pdf, tif, dpi=300, res=4.0)
+    _p(0.22, "Preparando la textura de la hoja…"); print("2/5 textura de la hoja…"); tex, b = textura_hoja(tif, ancho=ancho_tex)
     Image.fromarray(tex).save(os.path.join(salida, "topo1988.jpg"), quality=78, optimize=True, progressive=True, subsampling="4:2:0")
     dem = None; credito_dem = "AWS Terrain Tiles (SRTM)"
+    _p(0.32, "Bajando el relieve…")
     if fuente_dem == "gem15":
         print("3/5 relieve (GEM-15, Google)…")
         try: dem = dem_gem15(b, res=res_dem, trabajo=trabajo); credito_dem = "GEM-15 DTM 15 m © Google (CC BY 4.0)"
@@ -310,15 +317,15 @@ def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=No
     zmin, zmax = float(dem.min()), float(dem.max()); doff = math.floor(zmin) if zmin < 0 else 0
     q = np.clip(np.round((dem - doff) * 10), 0, 65535).astype(np.uint16)
     Image.fromarray(np.dstack([q >> 8, q & 255, np.zeros_like(q)]).astype(np.uint8)).save(os.path.join(salida, "dem.png"), optimize=True)
-    print("4/5 imagen «actual»…"); Image.fromarray(imagen_actual(dem, (b[2] - b[0]) / w)).save(os.path.join(salida, "actual.jpg"), quality=86, optimize=True)
-    print("5/5 cumbres…"); nombres = []
+    _p(0.45, "Pintando la imagen «actual»…"); print("4/5 imagen «actual»…"); Image.fromarray(imagen_actual(dem, (b[2] - b[0]) / w)).save(os.path.join(salida, "actual.jpg"), quality=86, optimize=True)
+    _p(0.52, "Colocando las cumbres…"); print("5/5 cumbres…"); nombres = []
     if geonames:
         try: nombres = leer_geonames(os.path.join(trabajo, "DO.txt"))
         except Exception as e: print("  (no pude leer GeoNames, sigo solo con las cumbres que indicaste):", e)
     picos = elegir_picos(dem, b, nombres, n=n_picos, sep_km=sep_km, extras=extras, excluir=excluir, alturas=alturas, renombrar=renombrar)
     pueblos, rios = [], []
     if osm:
-        print("  pueblos y ríos (OpenStreetMap + GeoNames)…"); d_osm = leer_osm(b, os.path.join(trabajo, "osm_%s.json" % (info.get("hoja") or "hoja").replace(" ", "_")))
+        _p(0.58, "Buscando pueblos y ríos…"); print("  pueblos y ríos (OpenStreetMap + GeoNames)…"); d_osm = leer_osm(b, os.path.join(trabajo, "osm_%s.json" % (info.get("hoja") or "hoja").replace(" ", "_")))
         if d_osm is None: print("  (Overpass no respondió: sigo sin ríos; los pueblos salen de GeoNames)")
         geo = []
         try: geo = leer_geonames_pueblos(os.path.join(trabajo, "DO.txt"))
@@ -332,14 +339,18 @@ def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=No
         print("  capas temáticas…")
         etq = (info.get("hoja") or "hoja")
         if geologia:
+            _p(0.66, "Preparando la capa de geología…")
             c = _cp.capa_geologia(info.get("hoja"), b, trabajo, salida, ancho=ancho_capas, pdf=pdf_geologia)
             if c: capas["geologia"] = c
         if satelite:                                                                                        # "sentinel" (10 m, mediana sin nubes) o "esri" (la más nítida)
+            _p(0.72, "Armando la imagen satelital…")
             c = _cp.capa_satelite(b, trabajo, salida, fuente=satelite, ancho=ancho_satelite)
             if c: capas["satelite"] = c
         if construida:
+            _p(0.88, "Dibujando la huella construida…")
             c = _cp.capa_construida(b, trabajo, salida, ancho=int(ancho_capas * 1.5), etiqueta=etq)
             if c: capas["construida"] = c
+    _p(0.96, "Escribiendo el visor…")
     jm, im = np.unravel_index(np.argmax(dem), dem.shape); jn, i_n = np.unravel_index(np.argmin(dem), dem.shape)
     umax, vmax = im / (w - 1), jm / (h - 1)
     # la cumbre más alta lleva el nombre de la cumbre cercana (≤1,5 km) o, si no hay, «Punto más alto»
@@ -361,5 +372,5 @@ def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=No
                  linea=linea, credito=cred, a1988=str(info.get("anio") or ""), capas=capas)
     json.dump(datos, open(os.path.join(salida, "datos.json"), "w", encoding="utf-8"), ensure_ascii=False)
     shutil.copy(os.path.join(AQUI, "plantilla", "index.html"), os.path.join(salida, "index.html")); open(os.path.join(salida, ".nojekyll"), "w").close()
-    print(f"Listo: {salida}/  ({len(lista)} cumbres, textura {os.path.getsize(os.path.join(salida, 'topo1988.jpg')) / 1e6:.1f} MB)")
+    _p(1.0, "Listo"); print(f"Listo: {salida}/  ({len(lista)} cumbres, textura {os.path.getsize(os.path.join(salida, 'topo1988.jpg')) / 1e6:.1f} MB)")
     return salida
