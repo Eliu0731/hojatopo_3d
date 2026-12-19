@@ -18,6 +18,7 @@ Abre el notebook con el botón, cambia `HOJA` y ejecuta de arriba abajo. El prop
 - `visor_local.py` → `previsualizar(visor)`: vista previa del visor dentro de Colab.
 - `html_unico.py` → `html_unico(visor)`: convierte el visor en UN solo `.html` (datos, imágenes y three.js incrustados) que se abre con doble clic, sin conexión, con botón/tecla F de pantalla completa.
 - En el visor, la barra de controles se oculta con **▾ Ocultar** (o la tecla **H**) y vuelve con **▴ Controles**.
+- **● Grabar video** (en la barra): reproduce el vuelo guiado desde el inicio y lo graba con títulos, nombres, la leyenda de cada lugar y los créditos; al terminar el vuelo (o con **■ Detener y guardar**) se descarga. En Chrome y Edge sale en MP4; en otros navegadores, en WebM. La velocidad del reproductor (0,5×–2×) cambia la duración del video. Desde el marco de Colab la descarga puede bloquearse: usa el `.html` de `html_unico` abierto en Chrome.
 - `gem15.py` → celdas y URLs del DTM GEM-15 en el bucket público de Google (se lee solo la ventana de la hoja; por defecto se promedia a 30 m para que el visor no pese; `res_dem=15` da la resolución completa pero 4 veces más vértices).
 - `catalogo_utexas.py`, `georef_hoja.py`: catálogo de hojas y georreferenciación.
 

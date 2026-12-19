@@ -77,6 +77,8 @@ footer{position:fixed;left:0;right:0;bottom:7px;text-align:center;font-size:9px;
 #ley .u div{flex:1;min-width:0}#ley .u b{color:#e9c79a;font-weight:600;margin-right:4px}
 #ley .u div span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:#d9d0ba}
 #ley small{display:block;margin-top:6px;color:#a79d86;font-size:9.5px}
+#grabando{position:fixed;right:16px;top:14px;display:none;padding:5px 12px;border-radius:14px;background:rgba(150,20,30,.88);color:#fff;font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;pointer-events:none;z-index:6}
+button#grab.on{background:#8a1f28;border-color:#8a1f28;color:#fff}
 @media (max-width:640px){header h1{font-size:28px}#barra{border-radius:18px;bottom:26px}#barra .corto{width:70px}}
 </style>
 </head>
@@ -85,13 +87,14 @@ footer{position:fixed;left:0;right:0;bottom:7px;text-align:center;font-size:9px;
 <div id="notas"></div>
 <header><div class="t" id="tt"></div><h1 id="ti"></h1><div class="s" id="ts"></div></header>
 <div id="cap"></div>
+<div id="grabando">● GRABANDO EL VUELO</div>
 <button id="mostrar" title="Mostrar controles (tecla H)">▴ Controles</button>
 <div id="barra">
   <button id="vuelo">▶ Vuelo guiado</button>
   <div class="g tl"><span class="tick on" id="t0">1988</span><input id="ed" type="range" min="0" max="100" value="0" aria-label="Edición"><span class="tick" id="t1">Actual</span></div>
   <div class="g"><span>Color</span><input id="co" class="corto" type="range" min="0" max="100" value="40" aria-label="Color por altura"></div>
   <div class="g"><span>Relieve</span><input id="ex" class="corto" type="range" min="10" max="50" value="26" aria-label="Exageración vertical"><span id="exv">2,6×</span></div>
-  <button id="bn" class="on">Cumbres</button><button id="bp" class="on">Pueblos</button><button id="br" class="on">Ríos</button><button id="bs" style="display:none" title="Imagen satelital sin nubes"></button><span class="g" id="sow" style="display:none"><input id="so" class="corto" type="range" min="10" max="100" value="100" aria-label="Opacidad del satélite"></span><button id="bg" style="display:none" title="Unidades geológicas del SGN (1:50 000)">Geología</button><span class="g" id="gow" style="display:none"><input id="go" class="corto" type="range" min="10" max="100" value="72" aria-label="Opacidad de la geología"></span><button id="bc" style="display:none" title="Huella de los edificios (Overture Maps)">Huella construida</button><button id="rst">Vista general</button><button id="fs" title="Pantalla completa (tecla F)">⛶ Pantalla completa</button><button id="ocultar" title="Ocultar controles (tecla H)">▾ Ocultar</button>
+  <button id="bn" class="on">Cumbres</button><button id="bp" class="on">Pueblos</button><button id="br" class="on">Ríos</button><button id="bs" style="display:none" title="Imagen satelital sin nubes"></button><span class="g" id="sow" style="display:none"><input id="so" class="corto" type="range" min="10" max="100" value="100" aria-label="Opacidad del satélite"></span><button id="bg" style="display:none" title="Unidades geológicas del SGN (1:50 000)">Geología</button><span class="g" id="gow" style="display:none"><input id="go" class="corto" type="range" min="10" max="100" value="72" aria-label="Opacidad de la geología"></span><button id="bc" style="display:none" title="Huella de los edificios (Overture Maps)">Huella construida</button><button id="rst">Vista general</button><button id="fs" title="Pantalla completa (tecla F)">⛶ Pantalla completa</button><button id="grab" title="Graba el vuelo guiado en video con títulos y nombres (MP4 en Chrome; WebM en otros)">● Grabar video</button><button id="ocultar" title="Ocultar controles (tecla H)">▾ Ocultar</button>
 </div>
 <div id="lat"><button id="brj" title="Norte arriba"><svg viewBox="0 0 24 24"><g id="aguja"><path d="M12 2l4 10H8z" fill="#e0653a"/><path d="M12 22l-4-10h8z" fill="#cfc6b0"/></g></svg></button><button id="d2" title="Vista 2D / 3D">2D</button><button id="zi" title="Acercar">+</button><button id="zo" title="Alejar">−</button></div>
 <div id="player"><button id="pl" title="Reproducir / pausar el vuelo">▶</button><button id="pr" title="Volver al inicio">⏮</button><span id="tm">0:00 / 0:00</span><div id="sw"><input id="sc" type="range" min="0" max="1000" value="0" aria-label="Posición del vuelo"><div id="marcas"></div></div><button id="vl" title="Velocidad">1×</button></div>
@@ -234,6 +237,7 @@ if(hayS){$('#bs').style.display=''; $('#bs').textContent='Satélite'; $('#bs').t
 function capas(){uni.uSO.value=verS?opS:0; $('#bs').classList.toggle('on',verS); $('#sow').style.display=verS?'':'none'; uni.uGO.value=verG?opG:0; uni.uBO.value=verC?1:0; $('#bg').classList.toggle('on',verG); $('#bc').classList.toggle('on',verC); $('#gow').style.display=verG?'':'none'; $('#ley').classList.toggle('v',verG);}
 $('#bs').onclick=()=>{verS=!verS; capas();}; $('#so').oninput=e=>{opS=+e.target.value/100; capas();}; $('#bg').onclick=()=>{verG=!verG; capas();}; $('#bc').onclick=()=>{verC=!verC; capas();}; $('#go').oninput=e=>{opG=+e.target.value/100; capas();}; capas();
 // ---- vuelo guiado: viaja entre lugares y en cada uno hace una toma amplia y otra MACRO (muy cerca, con profundidad de campo) ----
+const G={rec:null,lienzo:null,ctx:null,trozos:[],tipo:''};   // grabación de video (se define más abajo)
 const cap=$('#cap'); let vuelo=null, VEL=1, macro=false;
 const fmtT=s=>{s=Math.max(0,Math.round(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 const suave=u=>{let f=u<.04?u*u/.08:u>.96?1-(1-u)*(1-u)/.08:u-.02; return Math.min(1,Math.max(0,f/.96));};      // tiempo → posición en la ruta (arranque y llegada suaves)
@@ -252,7 +256,7 @@ function marcasPlano(pl){const M=$('#marcas'); M.innerHTML=''; const L=pl.stop.l
 function iniciarVuelo(){
   vuelo=Object.assign(planVuelo(),{fijo:null,s:0,play:true,ult:performance.now()});
   ctl.enabled=false; $('#vuelo').textContent='■ Detener'; $('#vuelo').classList.add('on'); $('#pl').textContent='❚❚';}
-function detenerVuelo(){vuelo=null; iluminar(null,0,0); macro=false; ctl.enabled=true; activa=null; cap.classList.remove('v'); $('#vuelo').textContent='▶ Vuelo guiado'; $('#vuelo').classList.remove('on'); $('#pl').textContent='▶'; $('#sc').value=0; ctl.update();
+function detenerVuelo(){if(G.rec)pararGrab(); vuelo=null; iluminar(null,0,0); macro=false; ctl.enabled=true; activa=null; cap.classList.remove('v'); $('#vuelo').textContent='▶ Vuelo guiado'; $('#vuelo').classList.remove('on'); $('#pl').textContent='▶'; $('#sc').value=0; ctl.update();
   const pl=planVuelo(); $('#tm').textContent='0:00 / '+fmtT(pl.total);}
 $('#vuelo').onclick=()=>vuelo?detenerVuelo():iniciarVuelo();
 canvas.addEventListener('pointerdown',()=>{if(vuelo)detenerVuelo();});
@@ -293,6 +297,50 @@ const verBarra=v=>{barra.classList.toggle('oculta',!v); $('#player').classList.t
 $('#ocultar').onclick=()=>verBarra(false); bmos.onclick=()=>verBarra(true);
 addEventListener('keydown',e=>{if((e.key==='h'||e.key==='H')&&!e.ctrlKey&&!e.metaKey&&!e.altKey)verBarra(barra.classList.contains('oculta'));});
 $('#rst').onclick=()=>{if(vuelo)detenerVuelo(); cam.position.copy(HOME.p); ctl.target.copy(HOME.t); ctl.update();};
+// ---- grabar video del vuelo guiado (Chrome/Edge: MP4; otros: WebM), con títulos, nombres, leyenda del lugar y créditos ----
+const FIRMA='@elisaurysuárez';
+function textoNodo(el){return [...el.childNodes].filter(x=>x.nodeType===3).map(x=>x.textContent).join('').trim();}
+function fuente(g,cs,k){g.font=`${cs.fontStyle} ${cs.fontWeight} ${parseFloat(cs.fontSize)*k}px ${cs.fontFamily}`; if('letterSpacing' in g)g.letterSpacing=cs.letterSpacing==='normal'?'0px':(parseFloat(cs.letterSpacing)*k)+'px';}
+function escribir(g,t,x,y,cs,k,halo,alin){if(!t)return; fuente(g,cs,k); if(cs.textTransform==='uppercase')t=t.toUpperCase(); g.textAlign=alin||'left'; g.textBaseline='alphabetic';
+  if(halo){g.save(); g.strokeStyle=halo; g.lineWidth=4*k; g.lineJoin='round'; g.shadowColor=halo; g.shadowBlur=6*k; g.strokeText(t,x,y); g.restore();} g.fillStyle=cs.color; g.fillText(t,x,y);}
+function dibujarCuadro(g,k){
+  const cw=g.canvas.width, ch=g.canvas.height, css=getComputedStyle(document.documentElement), paper=(css.getPropertyValue('--paper')||'#f4ecd4').trim();
+  g.save(); g.translate(cw*.5,ch*.25); g.scale(1.3*cw,ch); const gr=g.createRadialGradient(0,0,0,0,0,1);
+  gr.addColorStop(0,(css.getPropertyValue('--bg1')||'#e1dac8').trim()); gr.addColorStop(1,(css.getPropertyValue('--bg2')||'#b8b09f').trim()); g.fillStyle=gr; g.fillRect(-2,-2,4,4); g.restore();
+  g.drawImage(R.domElement,0,0,cw,ch);
+  for(const id of ['#tt','#ti','#ts']){const el=$(id); if(!el.textContent)continue; const r=el.getBoundingClientRect(), cs=getComputedStyle(el); escribir(g,el.textContent,r.left*k,(r.top+r.height*.8)*k,cs,k,null,'left');}
+  for(const n of notas){const el=n.el; if(el.classList.contains('oculta'))continue; const m=/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(el.style.transform); if(!m)continue; const X=+m[1]*k, Y=+m[2]*k;
+    const caja=el.firstChild, csC=getComputedStyle(caja), halo='rgba(246,239,217,0.95)';
+    if(n.tipo!=='pueblo'&&n.tipo!=='rio'){const cb=getComputedStyle(el,'::before'), ca=getComputedStyle(el,'::after');
+      g.strokeStyle=cb.backgroundColor||'#2b241c'; g.lineWidth=1*k; g.beginPath(); g.moveTo(X,Y-5*k); g.lineTo(X,Y-31*k); g.stroke();
+      g.beginPath(); g.arc(X,Y,5*k,0,2*Math.PI); g.fillStyle=ca.backgroundColor; g.fill(); g.lineWidth=1.5*k; g.strokeStyle=ca.borderTopColor; g.stroke();}
+    else if(n.tipo==='pueblo'){g.fillStyle='#2b241c'; g.fillRect(X-3.5*k,Y-3.5*k,7*k,7*k); g.lineWidth=1.5*k; g.strokeStyle='#f6efd9'; g.strokeRect(X-3.5*k,Y-3.5*k,7*k,7*k);}
+    if(caja.style.display==='none')continue;
+    const r=caja.getBoundingClientRect(), cx_=(r.left+r.width/2)*k, fs=parseFloat(csC.fontSize);
+    escribir(g,textoNodo(caja),cx_,(r.top+fs*.95)*k,csC,k,halo,'center');
+    const sm=caja.querySelector('small'); if(sm){const rs=sm.getBoundingClientRect(), cs2=getComputedStyle(sm), em=sm.querySelector('em'); const t=textoNodo(sm);
+      fuente(g,cs2,k); const wt=g.measureText(t).width; let we=0, cse=null; if(em){cse=getComputedStyle(em); fuente(g,cse,k); we=g.measureText(em.textContent).width+8*k;}
+      const x0=cx_-(wt+we)/2, yb=(rs.top+parseFloat(cs2.fontSize)*.95)*k; escribir(g,t,x0+wt/2,yb,cs2,k,halo,'center');
+      if(em){const xe=x0+wt+5*k; g.strokeStyle='rgba(43,36,28,0.35)'; g.lineWidth=1*k; const fe=parseFloat(cse.fontSize)*k; g.strokeRect(xe,yb-fe*.95,we-5*k,fe*1.25); escribir(g,em.textContent,xe+(we-5*k)/2,yb-fe*.05,cse,k,null,'center');}}}
+  const cp=$('#cap'); if(cp.classList.contains('v')){const r=cp.getBoundingClientRect(), cs=getComputedStyle(cp), sm=cp.querySelector('small'); escribir(g,textoNodo(cp),(r.left+r.width/2)*k,(r.top+parseFloat(cs.fontSize))*k,cs,k,paper,'center');
+    if(sm){const rs=sm.getBoundingClientRect(); escribir(g,sm.textContent,(rs.left+rs.width/2)*k,(rs.top+rs.height*.8)*k,getComputedStyle(sm),k,paper,'center');}}
+  const cr=$('#cr'); if(cr.textContent){const r=cr.getBoundingClientRect(), cs=getComputedStyle(cr); escribir(g,cr.textContent,(r.left+r.width/2)*k,(r.top+r.height*.8)*k,cs,k,null,'center');}
+  if(!(cr.textContent||'').includes(FIRMA)){const cs=getComputedStyle(cr); g.font=`600 ${12*k}px ${cs.fontFamily}`; if('letterSpacing' in g)g.letterSpacing='0px'; g.textAlign='right'; g.fillStyle=cs.color; g.fillText(FIRMA,cw-16*k,ch-26*k);}}
+function nombreVideo(ext){return ((datos.titulo||'terreno')+'_vuelo').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_')+ext;}
+function empezarGrab(){
+  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){alert('Este navegador no puede grabar video. Usa Chrome o Edge.'); return;}
+  if(vuelo)detenerVuelo();
+  const tipos=['video/mp4;codecs=avc1.640028','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm']; G.tipo=tipos.find(t=>MediaRecorder.isTypeSupported(t))||'';
+  const w=innerWidth,h=innerHeight,k=Math.min(2,1920/w); G.k=k; G.lienzo=document.createElement('canvas'); G.lienzo.width=Math.round(w*k/2)*2; G.lienzo.height=Math.round(h*k/2)*2; G.ctx=G.lienzo.getContext('2d'); G.trozos=[];
+  try{G.rec=new MediaRecorder(G.lienzo.captureStream(30),G.tipo?{mimeType:G.tipo,videoBitsPerSecond:16e6}:{videoBitsPerSecond:16e6});}catch(e){alert('No pude empezar a grabar: '+e.message); G.rec=null; return;}
+  const rec=G.rec; rec.ondataavailable=e=>{if(e.data&&e.data.size)G.trozos.push(e.data);};
+  rec.onstop=()=>{const mp4=(rec.mimeType||G.tipo).includes('mp4'), b=new Blob(G.trozos,{type:mp4?'video/mp4':'video/webm'}), u=URL.createObjectURL(b), a=document.createElement('a');
+    a.href=u; a.download=nombreVideo(mp4?'.mp4':'.webm'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),8000);};
+  G.ctx && dibujarCuadro(G.ctx,G.k); rec.start(250);
+  $('#grab').textContent='■ Detener y guardar'; $('#grab').classList.add('on'); $('#grabando').style.display='block';
+  iniciarVuelo(); vuelo.s=0; vuelo.ult=performance.now();}
+function pararGrab(){const rec=G.rec; G.rec=null; if(rec&&rec.state!=='inactive')rec.stop(); $('#grab').textContent='● Grabar video'; $('#grab').classList.remove('on'); $('#grabando').style.display='none';}
+$('#grab').onclick=()=>{if(G.rec){if(vuelo)detenerVuelo(); else pararGrab();} else empezarGrab();};
 // ---- bucle ----
 function tam(){const w=innerWidth,h=innerHeight; R.setSize(w,h,false); cam.aspect=w/h; cam.fov=w<h?52:32; cam.updateProjectionMatrix(); if(comp){comp.setSize(w,h);}}
 addEventListener('resize',tam); tam();
@@ -300,7 +348,7 @@ function frame(){
   if(vuelo)pasoVuelo(); else ctl.update();
   const dist=cam.position.distanceTo(ctl.target); const usarDoF=comp&&(vuelo||dist<22)&&Q.get('dof')!=='0'; const cm=vuelo?sstep(7,2.6,dist):0; macro=!!vuelo&&dist<4.6;
   if(usarDoF){bokeh.uniforms.focus.value=dist; bokeh.uniforms.aperture.value=.0055+.017*cm; bokeh.uniforms.maxblur.value=.011+.014*cm; comp.render();} else R.render(scene,cam);
-  ubicarNotas(); brujula();}
+  ubicarNotas(); brujula(); if(G.rec&&G.ctx)dibujarCuadro(G.ctx,G.k);}
 function loop(){requestAnimationFrame(loop); frame();}
 window.__api={iniciar(){frame(); if(!vuelo)iniciarVuelo(); vuelo.fijo=0; frame(); return vuelo.total;},fijar(s){if(vuelo){vuelo.fijo=Math.min(s,vuelo.total-1e-3); frame();}},listo:true};
 frame(); marcasPlano(planVuelo());
