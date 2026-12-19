@@ -61,3 +61,30 @@ def descargar(hoja, carpeta="hojas"):
             raise RuntimeError("El sitio no devolvió un PDF (posible reto anti-bots). Descarga la hoja a mano desde " + INDICE + " y pásala con pdf=...")
         open(dst, "wb").write(datos)
     return dst
+
+
+SEP = " · "
+PROPIO = "Mi propio GeoPDF (pon su nombre en PDF_PROPIO)"
+
+
+def etiqueta(h):
+    """Texto de la hoja en la lista desplegable del cuaderno: 'Bonao · 6172 IV · 1966'."""
+    return f"{h['nombre']}{SEP}{h['hoja']}{SEP}{h['anio']}"
+
+
+def opciones(catalogo=None):
+    """Opciones de la lista desplegable, por nombre; la primera es la de subir un GeoPDF propio."""
+    cat = catalogo or cargar_catalogo(actualizar=False)
+    return [PROPIO] + [etiqueta(h) for h in sorted(cat, key=lambda h: (_norm(h["nombre"]), h["anio"] or 0))]
+
+
+def desde_opcion(texto, catalogo=None):
+    """Convierte la opción elegida ('Bonao · 6172 IV · 1966') en la hoja del catálogo.
+    También acepta un nombre o un código escrito a mano ('Jarabacoa', '6073 II'). Devuelve None si es la opción del GeoPDF propio."""
+    texto = (texto or "").strip()
+    if not texto or texto == PROPIO or texto.lower().startswith("mi propio"):
+        return None
+    partes = [p.strip() for p in texto.split("·")]
+    if len(partes) == 3 and partes[2].isdigit():
+        return buscar(partes[1], catalogo, anio=int(partes[2]))
+    return buscar(texto, catalogo)
