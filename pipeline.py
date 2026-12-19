@@ -18,6 +18,7 @@ Image.MAX_IMAGE_PIXELS = None
 AQUI = os.path.dirname(os.path.abspath(__file__))
 UTM = 32619
 FCODES = {"MT", "MTS", "PK", "PKS", "HLL", "HLLS", "RDGE", "SPUR"}   # montañas, picos, lomas, cordilleras
+FC_PICOS = {"PK", "PKS"}                                             # el resto de FCODES cuenta como «montañas»
 
 
 # ----------------------------------------------------------------------------- DEM
@@ -281,8 +282,10 @@ def elegir_rios(osm, b, n=7, excluir=(), min_rio_km=2.5, min_arroyo_km=7.0, tol_
 # ----------------------------------------------------------------------------- principal
 def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=None, n_picos=18, sep_km=1.7, extras=None, excluir=(),
              ancho_tex=6144, res_dem=30.0, fuente_dem="gem15", geonames=True, correcciones=True, alturas=None, renombrar=None, minimo=None, n_pueblos=10, n_rios=7, osm=True, pueblos_extra=None, excluir_pueblos=(), excluir_rios=(), linea="TERRENO DE PAPEL · REPÚBLICA DOMINICANA", trabajo="trabajo",
-             geologia=True, construida=True, pdf_geologia=None, ancho_capas=4096, satelite=None, ancho_satelite=None, progreso=None):
-    """progreso: función opcional progreso(fraccion, texto) que recibe el avance (0-1) y la etapa, para la barra del cuaderno."""
+             geologia=True, construida=True, pdf_geologia=None, ancho_capas=4096, satelite=None, ancho_satelite=None, progreso=None,
+             capa_picos=True, capa_montanas=True, capa_pueblos=True, capa_rios=True):
+    """capa_picos / capa_montanas / capa_pueblos / capa_rios: qué nombres se rotulan (picos = PK de GeoNames; montañas = lomas, montes, cordilleras).
+    progreso: función opcional progreso(fraccion, texto) que recibe el avance (0-1) y la etapa, para la barra del cuaderno."""
     def _p(f, t):
         if progreso:
             try: progreso(f, t)
@@ -322,9 +325,10 @@ def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=No
     if geonames:
         try: nombres = leer_geonames(os.path.join(trabajo, "DO.txt"))
         except Exception as e: print("  (no pude leer GeoNames, sigo solo con las cumbres que indicaste):", e)
-    picos = elegir_picos(dem, b, nombres, n=n_picos, sep_km=sep_km, extras=extras, excluir=excluir, alturas=alturas, renombrar=renombrar)
+    nombres = [x for x in nombres if (capa_picos if x[3] in FC_PICOS else capa_montanas)]
+    picos = [] if not (capa_picos or capa_montanas) else elegir_picos(dem, b, nombres, n=n_picos, sep_km=sep_km, extras=extras, excluir=excluir, alturas=alturas, renombrar=renombrar)
     pueblos, rios = [], []
-    if osm:
+    if osm and (capa_pueblos or capa_rios):
         _p(0.58, "Buscando pueblos y ríos…"); print("  pueblos y ríos (OpenStreetMap + GeoNames)…"); d_osm = leer_osm(b, os.path.join(trabajo, "osm_%s.json" % (info.get("hoja") or "hoja").replace(" ", "_")))
         if d_osm is None: print("  (Overpass no respondió: sigo sin ríos; los pueblos salen de GeoNames)")
         geo = []
@@ -332,6 +336,8 @@ def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=No
         except Exception as e: print("  (sin pueblos de GeoNames):", e)
         rios = elegir_rios(d_osm, b, n=n_rios, excluir=excluir_rios)
         pueblos = elegir_pueblos(d_osm, b, n=n_pueblos, excluir=excluir_pueblos, extras=pueblos_extra, geo=geo, rios=rios, incluir=incluir_pueblos, renombrar=renombrar_pueblos)
+        if not capa_pueblos: pueblos = []
+        if not capa_rios: rios = []
         print("  pueblos:", ", ".join(p["n"] for p in pueblos) or "—"); print("  ríos:", ", ".join(f"{r['n']} ({r['km']} km)" for r in rios) or "—")
     capas = {}                                                                                              # capas que se encienden y apagan en el visor
     if geologia or construida or satelite:
