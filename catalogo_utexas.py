@@ -12,6 +12,58 @@ def _norm(s):
     return re.sub(r"[^a-z0-9]+", " ", s).strip()
 
 
+# Nombres corregidos por código de hoja: el índice de la PCL trae erratas ("Hato Mayor del Ray", "Cebrera", "Vincente Noble"…)
+# y no lleva tildes. Se aplican al índice en línea y al catálogo incluido, así el título y la carpeta del visor salen bien.
+NOMBRES = {
+    "6272 I": "Antón Sánchez",
+    "5969 IV": "Arroyo Dulce",
+    "6170 IV": "Baní",
+    "5873 II": "Bánica",
+    "5975 I": "Barrancón",
+    "6572 III": "Bávaro",
+    "5871 IV": "Boca Cachón",
+    "6274 IV": "Cabrera",
+    "6173 II": "Cotuí",
+    "5874 I": "Dajabón",
+    "5871 II": "Duvergé",
+    "5971 IV": "Galván",
+    "6174 IV": "Gaspar Hernández",
+    "6372 III": "Hato Mayor del Rey",
+    "6073 IV": "Jánico",
+    "5973 IV": "Jicomé",
+    "5970 II": "La Ciénaga",
+    "6171 III": "La Montería",
+    "5973 III": "Los Ladrillos (Arroyo Limón)",
+    "6075 IV": "Luperón",
+    "5974 IV": "Martín García",
+    "5974 II": "Monción",
+    "5875 I": "Monte Cristi",
+    "6371 I": "Ramón Santana",
+    "5873 I": "Restauración",
+    "6472 III": "Rincón Chavón",
+    "6174 I": "Río San Juan",
+    "6272 IV": "Sabana Grande de Boyá",
+    "6175 III": "Sabaneta de Yásica",
+    "6471 I": "Salvaleón de Higüey",
+    "6171 II": "San Cristóbal",
+    "6173 IV": "San Francisco de Macorís",
+    "6071 I": "San José de Ocoa",
+    "6074 III": "San José de las Matas",
+    "6371 III": "San Pedro de Macorís",
+    "6273 I": "Sánchez",
+    "6373 IV": "Santa Bárbara de Samaná",
+    "5974 III": "Santiago Rodríguez",
+    "5975 III": "Villa Vásquez",
+    "5971 II": "Vicente Noble"
+}
+
+
+def _corregir(cat):
+    for h in cat:
+        h["nombre"] = NOMBRES.get(h["hoja"], h["nombre"])
+    return cat
+
+
 def _parsear(html):
     out = []
     for m in re.finditer(r'<a href="([^"]+\.pdf)">([^<]+)</a>\s*\(topographic\)\s*Sheet\s*([0-9]{4})\s*([IVX]+),\s*1:50,000\s*\(([\d.]+)MB\)', html, re.I):
@@ -29,10 +81,10 @@ def cargar_catalogo(actualizar=True):
             req = urllib.request.Request(INDICE, headers={"User-Agent": UA})
             cat = _parsear(urllib.request.urlopen(req, timeout=30).read().decode("latin-1"))
             if len(cat) > 50:
-                return cat
+                return _corregir(cat)
         except Exception as e:
             print("No se pudo leer el índice en línea, uso el catálogo incluido:", e)
-    return json.load(open(os.path.join(AQUI, "catalogo.json"), encoding="utf-8"))
+    return _corregir(json.load(open(os.path.join(AQUI, "catalogo.json"), encoding="utf-8")))
 
 
 def buscar(consulta, catalogo=None, anio=None):
