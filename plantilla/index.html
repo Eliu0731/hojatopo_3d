@@ -97,6 +97,7 @@ footer{position:fixed;left:0;right:0;bottom:7px;text-align:center;font-size:9px;
 body.conperfil #ley{bottom:calc(max(140px,18vh) + 158px)}
 @media (max-width:640px){#perf{width:calc(100% - 28px);bottom:200px}}
 button#grab.on{background:#8a1f28;border-color:#8a1f28;color:#fff}
+#calv{font:inherit;font-size:10.5px;padding:6px 8px;border-radius:16px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
 @media (max-width:640px){header h1{font-size:28px}#barra{border-radius:18px;bottom:26px}#barra .corto{width:70px}}
 </style>
 </head>
@@ -112,7 +113,7 @@ button#grab.on{background:#8a1f28;border-color:#8a1f28;color:#fff}
   <div class="g tl"><span class="tick on" id="t0">1988</span><input id="ed" type="range" min="0" max="100" value="0" aria-label="Edición"><span class="tick" id="t1">Actual</span></div>
   <div class="g"><span>Color</span><input id="co" class="corto" type="range" min="0" max="100" value="40" aria-label="Color por altura"></div>
   <div class="g"><span>Relieve</span><input id="ex" class="corto" type="range" min="10" max="50" value="26" aria-label="Exageración vertical"><span id="exv">2,6×</span></div>
-  <button id="bn" class="on">Cumbres</button><button id="bp" class="on">Pueblos</button><button id="br" class="on">Ríos</button><button id="bs" style="display:none" title="Imagen satelital sin nubes"></button><span class="g" id="sow" style="display:none"><input id="so" class="corto" type="range" min="10" max="100" value="100" aria-label="Opacidad del satélite"></span><button id="bg" style="display:none" title="Unidades geológicas del SGN (1:50 000)">Geología</button><span class="g" id="gow" style="display:none"><input id="go" class="corto" type="range" min="10" max="100" value="72" aria-label="Opacidad de la geología"></span><button id="bc" style="display:none" title="Huella de los edificios (Overture Maps)">Huella construida</button><button id="bru" style="display:none" title="Rutas de senderismo sobre el relieve, con su perfil topográfico">Rutas</button><button id="rst">Vista general</button><button id="fs" title="Pantalla completa (tecla F)">⛶ Pantalla completa</button><button id="grab" title="Graba el vuelo guiado en video con títulos y nombres (MP4 en Chrome; WebM en otros)">● Grabar video</button><button id="ocultar" title="Ocultar controles (tecla H)">▾ Ocultar</button>
+  <button id="bn" class="on">Cumbres</button><button id="bp" class="on">Pueblos</button><button id="br" class="on">Ríos</button><button id="bs" style="display:none" title="Imagen satelital sin nubes"></button><span class="g" id="sow" style="display:none"><input id="so" class="corto" type="range" min="10" max="100" value="100" aria-label="Opacidad del satélite"></span><button id="bg" style="display:none" title="Unidades geológicas del SGN (1:50 000)">Geología</button><span class="g" id="gow" style="display:none"><input id="go" class="corto" type="range" min="10" max="100" value="72" aria-label="Opacidad de la geología"></span><button id="bc" style="display:none" title="Huella de los edificios (Overture Maps)">Huella construida</button><button id="bru" style="display:none" title="Rutas de senderismo sobre el relieve, con su perfil topográfico">Rutas</button><button id="rst">Vista general</button><button id="fs" title="Pantalla completa (tecla F)">⛶ Pantalla completa</button><button id="grab" title="Graba el vuelo guiado en video con títulos y nombres (MP4 en Chrome; WebM en otros)">● Grabar video</button><select id="calv" title="Tamaño del video" aria-label="Tamaño del video"><option value="x">Para X (720p, liviano)</option><option value="alta">Alta (1080p)</option></select><button id="ocultar" title="Ocultar controles (tecla H)">▾ Ocultar</button>
 </div>
 <div id="lat"><button id="brj" title="Norte arriba"><svg viewBox="0 0 24 24"><g id="aguja"><path d="M12 2l4 10H8z" fill="#e0653a"/><path d="M12 22l-4-10h8z" fill="#cfc6b0"/></g></svg></button><button id="d2" title="Vista 2D / 3D">2D</button><button id="zi" title="Acercar">+</button><button id="zo" title="Alejar">−</button></div>
 <div id="player"><button id="pl" title="Reproducir / pausar el vuelo">▶</button><button id="pr" title="Volver al inicio">⏮</button><span id="tm">0:00 / 0:00</span><div id="sw"><input id="sc" type="range" min="0" max="1000" value="0" aria-label="Posición del vuelo"><div id="marcas"></div></div><button id="vl" title="Velocidad">1×</button></div>
@@ -415,15 +416,19 @@ function empezarGrab(){
   if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){alert('Este navegador no puede grabar video. Usa Chrome o Edge.'); return;}
   if(vuelo)detenerVuelo();
   const tipos=['video/mp4;codecs=avc1.640028','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm']; G.tipo=tipos.find(t=>MediaRecorder.isTypeSupported(t))||'';
-  const w=innerWidth,h=innerHeight,k=Math.min(2,1920/w); G.k=k; G.lienzo=document.createElement('canvas'); G.lienzo.width=Math.round(w*k/2)*2; G.lienzo.height=Math.round(h*k/2)*2; G.ctx=G.lienzo.getContext('2d'); G.trozos=[];
-  try{G.rec=new MediaRecorder(G.lienzo.captureStream(30),G.tipo?{mimeType:G.tipo,videoBitsPerSecond:16e6}:{videoBitsPerSecond:16e6});}catch(e){alert('No pude empezar a grabar: '+e.message); G.rec=null; return;}
+  // «Para X»: cabe en 1280×720 (o 720×1280 en vertical), ~5 Mbps y como mucho 2:18, así pesa poco y X lo acepta. «Alta»: 1920×1080 (máx. de X 1920×1200), ~9 Mbps.
+  const paraX=$('#calv').value!=='alta', w=innerWidth,h=innerHeight, caja=w>=h?(paraX?[1280,720]:[1920,1080]):(paraX?[720,1280]:[1080,1350]);
+  const k=Math.min(2,caja[0]/w,caja[1]/h); G.k=k; G.paraX=paraX; G.velAntes=null;
+  {const dur=planVuelo().total/VEL; if(paraX&&dur>138){G.velAntes=VEL; VEL=Math.ceil(planVuelo().total/138*100)/100;}}   // X admite videos de hasta 2:20
+  $('#grabando').textContent=G.velAntes!==null?'● GRABANDO · '+String(VEL).replace('.',',')+'× PARA QUE DURE 2:18':'● GRABANDO EL VUELO'; G.lienzo=document.createElement('canvas'); G.lienzo.width=Math.round(w*k/2)*2; G.lienzo.height=Math.round(h*k/2)*2; G.ctx=G.lienzo.getContext('2d'); G.trozos=[];
+  try{G.rec=new MediaRecorder(G.lienzo.captureStream(30),G.tipo?{mimeType:G.tipo,videoBitsPerSecond:paraX?5e6:9e6}:{videoBitsPerSecond:paraX?5e6:9e6});}catch(e){alert('No pude empezar a grabar: '+e.message); G.rec=null; return;}
   const rec=G.rec; rec.ondataavailable=e=>{if(e.data&&e.data.size)G.trozos.push(e.data);};
   rec.onstop=()=>{const mp4=(rec.mimeType||G.tipo).includes('mp4'), b=new Blob(G.trozos,{type:mp4?'video/mp4':'video/webm'}), u=URL.createObjectURL(b), a=document.createElement('a');
-    a.href=u; a.download=nombreVideo(mp4?'.mp4':'.webm'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),8000);};
+    a.href=u; a.download=nombreVideo((G.paraX?'_x':'')+(mp4?'.mp4':'.webm')); document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),8000);};
   G.ctx && dibujarCuadro(G.ctx,G.k); rec.start(250);
   $('#grab').textContent='■ Detener y guardar'; $('#grab').classList.add('on'); $('#grabando').style.display='block';
   iniciarVuelo(); vuelo.s=0; vuelo.ult=performance.now();}
-function pararGrab(){const rec=G.rec; G.rec=null; if(rec&&rec.state!=='inactive')rec.stop(); $('#grab').textContent='● Grabar video'; $('#grab').classList.remove('on'); $('#grabando').style.display='none';}
+function pararGrab(){const rec=G.rec; G.rec=null; if(rec&&rec.state!=='inactive')rec.stop(); if(G.velAntes!==null){VEL=G.velAntes; G.velAntes=null;} $('#grab').textContent='● Grabar video'; $('#grab').classList.remove('on'); $('#grabando').style.display='none';}
 $('#grab').onclick=()=>{if(G.rec){if(vuelo)detenerVuelo(); else pararGrab();} else empezarGrab();};
 // ---- bucle ----
 function tam(){const w=innerWidth,h=innerHeight; R.setSize(w,h,false); cam.aspect=w/h; cam.fov=w<h?52:32; cam.updateProjectionMatrix(); if(comp){comp.setSize(w,h);} pintarPerfil();}
