@@ -15,6 +15,19 @@ DEMS = [("GEM-15 de Google (15 m)", "gem15"), ("AWS Terrarium (SRTM, 30 m)", "te
 ULTIMO = {}                     # la última escena generada: {"visor": carpeta, "titulo": ..., "slug": ...}
 
 
+AZUL = "#1a73e8"
+
+
+def aviso_gpu(nombre):
+    """Recuadro azul si la sesión tiene GPU (mismo estilo que Mapas Atlas y mapas geológicos); si no, un aviso gris de que no hace falta."""
+    if nombre:
+        return (f"<div style='font:13px sans-serif;color:#0b57d0;background:#e8f0fe;border-left:4px solid {AZUL};padding:6px 10px;width:480px'>"
+                f"<b>GPU activa:</b> {html.escape(nombre)}. Terreno de papel no la necesita: la hoja se prepara en la CPU y el 3D lo dibuja "
+                "la tarjeta gráfica de tu computadora, en el navegador.</div>")
+    return ("<div style='font:13px sans-serif;color:#444;background:#f1f3f4;border-left:4px solid #9aa0a6;padding:6px 10px;width:480px'>"
+            "<b>Sin GPU en esta sesión.</b> No hace falta: este cuaderno funciona igual con la CPU, y el 3D lo dibuja tu navegador.</div>")
+
+
 def _en_colab():
     try:
         import google.colab  # noqa: F401
@@ -159,8 +172,13 @@ def mostrar(hoja_inicial="Bonao", extras=None, excluir=(), pueblos_extra=None, e
             b_gen.disabled = False
     b_gen.on_click(generar)
 
+    try:
+        import gpu as gpu_mod; nombre_gpu = gpu_mod.nombre_gpu()
+    except Exception:
+        nombre_gpu = None
     ui = W.VBox([
         W.HTML("<h3 style='margin:4px 0'>Terreno de papel · hoja topográfica 1:50 000 → 3D interactivo</h3>"),
+        W.HTML(aviso_gpu(nombre_gpu)),
         W.HTML("<b>Hoja</b>"), hoja, hoja_txt, caja_propio, autor,
         W.HTML("<b>Nombres en el mapa</b>"), W.HBox([c_pueblos, c_picos, c_montanas, c_rios]), c_rutas, n_picos, sep_km, n_pueblos, n_rios, nombres_txt,
         W.HTML("<b>Relieve</b>"), dem, res_dem,
