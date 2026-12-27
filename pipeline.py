@@ -358,8 +358,10 @@ def rutas_en_hoja(archivos, b, tol=5.0):
 def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=None, n_picos=18, sep_km=1.7, extras=None, excluir=(),
              ancho_tex=6144, res_dem=30.0, fuente_dem="gem15", geonames=True, correcciones=True, alturas=None, renombrar=None, minimo=None, n_pueblos=10, n_rios=7, osm=True, pueblos_extra=None, excluir_pueblos=(), excluir_rios=(), linea="TERRENO DE PAPEL · REPÚBLICA DOMINICANA", trabajo="trabajo",
              geologia=True, construida=True, pdf_geologia=None, ancho_capas=4096, satelite=None, ancho_satelite=None, progreso=None,
-             capa_picos=True, capa_montanas=True, capa_pueblos=True, capa_rios=True, capa_rutas=True):
+             capa_picos=True, capa_montanas=True, capa_pueblos=True, capa_rios=True, capa_rutas=True, capas_propias=None):
     """capa_picos / capa_montanas / capa_pueblos / capa_rios: qué nombres se rotulan (picos = PK de GeoNames; montañas = lomas, montes, cordilleras).
+    capas_propias: lista de dict(ruta, nombre=None, color=None, usar_colores=True): KML, KMZ, GPX, GeoJSON, Shapefile o GeoPackage propios
+    que se montan sobre la hoja (ver capa_propia.py); se encienden y apagan en el visor con «Mis capas».
     capa_rutas: dibuja las rutas que correcciones_hojas.json da para esa hoja (hoy, las del Pico Duarte en Manabao).
     progreso: función opcional progreso(fraccion, texto) que recibe el avance (0-1) y la etapa, para la barra del cuaderno."""
     def _p(f, t):
@@ -419,6 +421,15 @@ def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=No
     if capa_rutas and corr.get("rutas"):
         _p(0.62, "Trazando las rutas…"); rutas = rutas_en_hoja([os.path.join(AQUI, f) for f in corr["rutas"]], b)
         print("  rutas:", ", ".join(r["n"] + (" (tramo dentro de la hoja)" if r["recortada"] else "") for r in rutas) or "—")
+    propias = []
+    for i, cp in enumerate(capas_propias or [], 1):
+        _p(0.64, "Montando tus capas…")
+        try:
+            import capa_propia
+            c = capa_propia.capa_en_hoja(cp["ruta"], b, salida, indice=i, nombre=cp.get("nombre"), color=cp.get("color"), usar_colores=cp.get("usar_colores", True), ancho=ancho_capas)
+            if c: propias.append(c)
+        except Exception as e:
+            print(f"  (no pude montar la capa {os.path.basename(str(cp.get('ruta')))}: {e})")
     capas = {}                                                                                              # capas que se encienden y apagan en el visor
     if geologia or construida or satelite:
         import capas as _cp
@@ -450,11 +461,11 @@ def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=No
     if cerca: picos = [p for p in picos if p is not cerca[0]]
     lista = [mx] + [dict(n=p["n"], u=round(p["u"], 4), v=round(p["v"], 4), z=p["z"], s=p["s"]) for p in picos]
     cred = (f"Mapa: Instituto Cartográfico Militar RD / DMA, serie E733 hoja {info['hoja']}, ed. {info['anio']} (Perry-Castañeda Library, UT Austin)" if info
-            else "Mapa: hoja topográfica 1:50 000") + f" · Relieve: {credito_dem} · Nombres: GeoNames" + (" · Ríos y pueblos: © colaboradores de OpenStreetMap" if osm else "") + (f" · Satélite: {capas['satelite']['fuente']}" if "satelite" in capas else "") + (f" · Geología: {capas['geologia']['fuente']}" if "geologia" in capas else "") + (f" · Edificios: {capas['construida']['fuente']}" if "construida" in capas else "") + ((" · Rutas: " + ", ".join(sorted({r["fuente"] or "archivo" for r in rutas})) + " (" + ", ".join(r["autor"] for r in rutas if r["autor"]) + ")") if rutas else "") + (f" · Elaboración: {autor}" if autor else "")
+            else "Mapa: hoja topográfica 1:50 000") + f" · Relieve: {credito_dem} · Nombres: GeoNames" + (" · Ríos y pueblos: © colaboradores de OpenStreetMap" if osm else "") + (f" · Satélite: {capas['satelite']['fuente']}" if "satelite" in capas else "") + (f" · Geología: {capas['geologia']['fuente']}" if "geologia" in capas else "") + (f" · Edificios: {capas['construida']['fuente']}" if "construida" in capas else "") + ((" · Rutas: " + ", ".join(sorted({r["fuente"] or "archivo" for r in rutas})) + " (" + ", ".join(r["autor"] for r in rutas if r["autor"]) + ")") if rutas else "") + ((" · Capas propias: " + ", ".join(c["n"] for c in propias)) if propias else "") + (f" · Elaboración: {autor}" if autor else "")
     datos = dict(w=round(W_m / 1000, 3), h=round(H_m / 1000, 3), zmin=zmin, zmax=zmax, doff=doff, peaks=lista,
                  max=mx,
                  min={**dict(u=round(min(0.995, i_n / (w - 1)), 4), v=round(jn / (h - 1), 4), z=int(round(zmin)), s="DEM"), **(minimo or {})},
-                 pueblos=pueblos, rios=rios, rutas=rutas, titulo=titulo, sub=(f"Hoja topográfica {info['hoja']} · escala 1:50 000" if info else "Hoja topográfica · escala 1:50 000"),
+                 pueblos=pueblos, rios=rios, rutas=rutas, propias=propias, titulo=titulo, sub=(f"Hoja topográfica {info['hoja']} · escala 1:50 000" if info else "Hoja topográfica · escala 1:50 000"),
                  linea=linea, credito=cred, a1988=str(info.get("anio") or ""), capas=capas)
     json.dump(datos, open(os.path.join(salida, "datos.json"), "w", encoding="utf-8"), ensure_ascii=False)
     shutil.copy(os.path.join(AQUI, "plantilla", "index.html"), os.path.join(salida, "index.html")); open(os.path.join(salida, ".nojekyll"), "w").close()

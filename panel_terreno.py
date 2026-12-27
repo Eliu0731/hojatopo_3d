@@ -11,6 +11,7 @@ SATELITES = [("Mixta: Esri nítida + Sentinel-2 donde hay nubes", "mixta"),
              ("Sentinel-2 sin nubes (10 m, libre)", "sentinel"),
              ("Esri World Imagery (la más nítida, puede traer nubes)", "esri"),
              ("Ninguna", None)]
+EXT_CAPAS = (".kml", ".kmz", ".gpx", ".geojson", ".json", ".zip", ".gpkg")
 DEMS = [("GEM-15 de Google (15 m)", "gem15"), ("AWS Terrarium (SRTM, 30 m)", "terrarium")]
 ULTIMO = {}                     # la última escena generada: {"visor": carpeta, "titulo": ..., "slug": ...}
 
@@ -106,10 +107,47 @@ def mostrar(hoja_inicial="Bonao", extras=None, excluir=(), pueblos_extra=None, e
     res_sat = W.Dropdown(options=[4096, 6144, 8192, 12288], value=8192, description="Ancho satélite (px)", style=est, layout=lay)
     geologia = W.Checkbox(value=True, description="Geología (hoja 1:50 000 del SGN)", indent=False, layout=corto)
     construida = W.Checkbox(value=True, description="Huella construida", indent=False, layout=corto)
-    capas_txt = W.HTML("<small>Esri y la mixta usan teselas de Esri World Imagery: revisa sus términos antes de publicar. "
+    capas_info = W.HTML("<small>Esri y la mixta usan teselas de Esri World Imagery: revisa sus términos antes de publicar. "
                        "No todas las hojas tienen geología del SGN; si falta, sigue sin esa capa.</small>")
     res_sat.layout.display = ""
     satelite.observe(lambda _: setattr(res_sat.layout, "display", "none" if satelite.value is None else ""), names="value")
+
+    # ---------------- mis capas (opcional): KML, KMZ, GPX, GeoJSON, Shapefile (.zip) o GeoPackage montados sobre la hoja
+    sube_capa = W.FileUpload(accept=",".join(EXT_CAPAS), multiple=True, description="Subir capa")
+    ruta_capa = W.Text(description="o archivo en Colab", placeholder="mi_capa.kmz; /content/drive/MyDrive/…", style=est, layout=lay)
+    color_capa = W.ColorPicker(value="#ff2d95", description="Color", concise=False, style=est, layout=W.Layout(width="260px"))
+    colores_archivo = W.Checkbox(value=True, description="Usar los colores del archivo (si los trae)", indent=False, layout=W.Layout(width="320px"))
+    b_quitar = W.Button(description="Quitar capas", icon="times", layout=W.Layout(width="140px"))
+    capas_txt = W.HTML("<small>Opcional: hasta 3 archivos. Líneas y polígonos se dibujan sobre el relieve y los puntos salen con su nombre; "
+                       "en el visor se encienden con «Mis capas». Se recortan a la hoja que elijas. No hace falta subir nada para generar.</small>")
+
+    def _archivos_capa():
+        v = sube_capa.value
+        lista = [(n, d["content"]) for n, d in v.items()] if isinstance(v, dict) else [(d["name"], d["content"]) for d in v]
+        rutas = []
+        if lista:
+            os.makedirs(os.path.join(trabajo, "capas_propias"), exist_ok=True)
+            for n, contenido in lista:
+                dst = os.path.join(trabajo, "capas_propias", os.path.basename(n)); open(dst, "wb").write(bytes(contenido)); rutas.append(dst)
+        for r in [x.strip() for x in ruta_capa.value.split(";") if x.strip()]:
+            if not os.path.exists(r) and os.path.exists(os.path.join("/content", r)): r = os.path.join("/content", r)
+            if not os.path.exists(r): raise FileNotFoundError(f"No encuentro la capa «{r}». Súbela a la carpeta de Colab o escribe su ruta completa.")
+            rutas.append(r)
+        return rutas[:3]
+
+    def al_subir_capa(_=None):
+        try: n = [d["name"] for d in sube_capa.value] if not isinstance(sube_capa.value, dict) else list(sube_capa.value)
+        except Exception: n = []
+        if n: capas_txt.value = "<small>Lista para montar: " + html.escape(", ".join(n[:3])) + (" (solo se usan las 3 primeras)" if len(n) > 3 else "") + ". Pulsa «Generar 3D».</small>"
+    sube_capa.observe(al_subir_capa, names="value")
+
+    def quitar(_=None):
+        try: sube_capa.value = ()                                       # ipywidgets 8
+        except Exception:
+            try: sube_capa.value.clear(); sube_capa._counter = 0         # ipywidgets 7
+            except Exception: pass
+        ruta_capa.value = ""; capas_txt.value = "<small>Sin capas propias.</small>"
+    b_quitar.on_click(quitar)
 
     # ---------------- generar
     b_gen = W.Button(description="Generar 3D", button_style="primary", icon="cube", layout=W.Layout(width="200px", height="38px"))
@@ -149,6 +187,7 @@ def mostrar(hoja_inicial="Bonao", extras=None, excluir=(), pueblos_extra=None, e
             else:
                 tit = info["nombre"]
             slug = _slug(tit)
+            propias = [dict(ruta=r, color=color_capa.value, usar_colores=colores_archivo.value) for r in _archivos_capa()]
             with registro:
                 visor = preparar(hoja=info["hoja"] if info else None, anio=info["anio"] if info else None, pdf=pdf,
                                  titulo=tit if pdf else None, salida=f"visor_{slug}", autor=autor.value.strip(), trabajo=trabajo,
@@ -159,7 +198,8 @@ def mostrar(hoja_inicial="Bonao", extras=None, excluir=(), pueblos_extra=None, e
                                  capa_rutas=c_rutas.value,
                                  fuente_dem=dem.value, res_dem=float(res_dem.value),
                                  geologia=geologia.value, construida=construida.value,
-                                 satelite=satelite.value, ancho_satelite=int(res_sat.value), progreso=_prog)
+                                 satelite=satelite.value, ancho_satelite=int(res_sat.value), progreso=_prog,
+                                 capas_propias=propias)
             ULTIMO.update(visor=visor, titulo=tit, slug=slug)
             _prog(1, f"Listo: {tit}"); barra.bar_style = "success"
             with salida:
@@ -182,7 +222,8 @@ def mostrar(hoja_inicial="Bonao", extras=None, excluir=(), pueblos_extra=None, e
         W.HTML("<b>Hoja</b>"), hoja, hoja_txt, caja_propio, autor,
         W.HTML("<b>Nombres en el mapa</b>"), W.HBox([c_pueblos, c_picos, c_montanas, c_rios]), c_rutas, n_picos, sep_km, n_pueblos, n_rios, nombres_txt,
         W.HTML("<b>Relieve</b>"), dem, res_dem,
-        W.HTML("<b>Capas del visor</b>"), satelite, res_sat, W.HBox([geologia, construida]), capas_txt,
+        W.HTML("<b>Capas del visor</b>"), satelite, res_sat, W.HBox([geologia, construida]), capas_info,
+        W.HTML("<b>Mis capas (opcional): KML, KMZ, GPX, GeoJSON, Shapefile .zip o GeoPackage</b>"), W.HBox([sube_capa, b_quitar]), ruta_capa, W.HBox([color_capa, colores_archivo]), capas_txt,
         b_gen, barra, txt, caja_reg, salida,
     ])
     display(ui)

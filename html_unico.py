@@ -26,7 +26,8 @@ def _script(url, three_local=None):
 def html_unico(visor, salida=None, three_local=None):
     salida = salida or os.path.basename(os.path.normpath(visor)) + ".html"
     html = open(os.path.join(visor, "index.html"), encoding="utf-8").read()
-    nombres = ["datos.json", "dem.png", "topo1988.jpg", "actual.jpg"] + [n for n in ("geologia.png", "construida.png", "satelite.jpg") if os.path.exists(os.path.join(visor, n))]
+    nombres = ["datos.json", "dem.png", "topo1988.jpg", "actual.jpg"] + [n for n in ("geologia.png", "construida.png", "satelite.jpg") if os.path.exists(os.path.join(visor, n))] \
+             + sorted(n for n in os.listdir(visor) if re.fullmatch(r"propia_\d+\.png", n))
     inline = {n: _b64(os.path.join(visor, n), _MIME[n.rsplit(".", 1)[1]]) for n in nombres}
     def incrustar(m):
         return "<script>" + _script(m.group(1), three_local).replace("</script>", "<\\/script>") + "</script>"
