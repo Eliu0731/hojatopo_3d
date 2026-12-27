@@ -165,7 +165,7 @@ def capa_en_hoja(ruta, b, salida, indice=1, nombre=None, color=None, usar_colore
     from pipeline import _recortar, _simplificar
     if Transformer is None: from pyproj import Transformer
     feats = leer_capa(ruta)
-    nombre = nombre or os.path.splitext(os.path.basename(ruta))[0]
+    nombre = nombre or os.path.splitext(os.path.basename(ruta))[0].replace("_", " ")
     color = _color(color, PALETA[(indice - 1) % len(PALETA)])
     col = (lambda f, k="color": _color(f.get(k), color)) if usar_colores else (lambda f, k="color": color)
     T = Transformer.from_crs(4326, UTM, always_xy=True); W_m, H_m = b[2] - b[0], b[3] - b[1]

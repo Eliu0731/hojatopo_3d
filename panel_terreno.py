@@ -201,7 +201,16 @@ def mostrar(hoja_inicial="Bonao", extras=None, excluir=(), pueblos_extra=None, e
                                  satelite=satelite.value, ancho_satelite=int(res_sat.value), progreso=_prog,
                                  capas_propias=propias)
             ULTIMO.update(visor=visor, titulo=tit, slug=slug)
-            _prog(1, f"Listo: {tit}"); barra.bar_style = "success"
+            extra = ""
+            if propias:                                                 # dice qué quedó de tus capas dentro de la hoja
+                try: montadas = json.load(open(os.path.join(visor, "datos.json"), encoding="utf-8")).get("propias") or []
+                except Exception: montadas = []
+                def _cuenta(m):
+                    d = [(len(m.get("pts") or []), "punto", "puntos"), (len(m.get("l") or []), "línea", "líneas"), (m.get("n_pol") or 0, "polígono", "polígonos")]
+                    return ", ".join(f"{k} {a if k == 1 else b}" for k, a, b in d if k)
+                extra = (" · Mis capas: " + "; ".join(f"{m['n']} ({_cuenta(m)})" for m in montadas)) if montadas else \
+                        " · tu capa no tiene nada dentro de esta hoja (mira el Registro)"
+            _prog(1, f"Listo: {tit}{extra}"); barra.bar_style = "success"
             with salida:
                 _mostrar_resultado(visor, slug, colab)
         except Exception as e:
