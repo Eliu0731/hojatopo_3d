@@ -165,7 +165,8 @@ const zAt=(u,v)=>{const x=u*(NW-1), y=v*(NH-1), i=Math.min(NW-2,Math.max(0,Math.
 const toZ=m=>(m-ZMIN)/1000*EXAG;
 const fmt=m=>String(m).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 // ---- escena ----
-const canvas=$('#c'); const R=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true}); R.setPixelRatio(Math.min(devicePixelRatio,2));
+const canvas=$('#c'); {const t=document.createElement('canvas'); if(!(t.getContext('webgl')||t.getContext('experimental-webgl')))throw new Error('este navegador no tiene el 3D (WebGL) activado. Ábrelo en Chrome, Edge o Firefox con la aceleración por hardware encendida.');}
+const R=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true}); R.setPixelRatio(Math.min(devicePixelRatio,2));
 R.outputEncoding=THREE.sRGBEncoding; R.shadowMap.enabled=true; R.shadowMap.type=THREE.PCFShadowMap;
 const scene=new THREE.Scene(); const cam=new THREE.PerspectiveCamera(32,1,0.12,300); cam.up.set(0,0,1);
 const HOME={p:new THREE.Vector3(0,-34*HOMEK,23*HOMEK),t:new THREE.Vector3(0,0.6,0.9)}; cam.position.copy(HOME.p);
@@ -693,7 +694,7 @@ frame(); marcasPlano(planVuelo());
 if(Q.get('rapido')==='1'){R.shadowMap.autoUpdate=false; R.shadowMap.needsUpdate=true;}
 if(Q.get('ui')!=='0')loop(); else frame();
 const car=$('#carga'); car.style.opacity=0; setTimeout(()=>car.remove(),600);
-})();
+})().catch(e=>{console.error(e); const c=document.getElementById('carga'); if(c){c.style.opacity=1; c.style.padding='0 24px'; c.style.textAlign='center'; c.textContent='No pude abrir el visor: '+((e&&e.message)||e);}});
 </script>
 </body>
 </html>
