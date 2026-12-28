@@ -57,6 +57,9 @@ def _abrir_gem15(url, trabajo):
         print("  lectura remota no disponible (", repr(e)[:70], "): se baja la celda"); return rasterio.open(gem15.descargar(url, os.path.join(trabajo, "gem15")))
 
 
+_SIN_DATO = {}                                                       # celdas sin dato del último GEM-15 (el mar), para las olas
+
+
 def dem_gem15(b, res=30.0, trabajo="trabajo"):
     """DTM de 15 m de Google (GEM-15, CC BY 4.0, alturas ortométricas EGM96) en la rejilla UTM 19N del recorte b=(izq, abajo, der, arriba).
     Lee solo la ventana de la hoja de las celdas de 1° del bucket público. Con res > 15 promedia (sin ruido); píxeles sin dato se rellenan con el vecino."""
@@ -77,6 +80,7 @@ def dem_gem15(b, res=30.0, trabajo="trabajo"):
         z = np.where(np.isnan(z), zi, z)
     z[(z < -200) | (z > 4000)] = np.nan
     if np.isnan(z).all(): raise RuntimeError("GEM-15 no cubre la hoja (todo sin dato)")
+    _SIN_DATO["m"] = np.isnan(z)
     if np.isnan(z).any(): z = z[tuple(ndi.distance_transform_edt(np.isnan(z), return_distances=False, return_indices=True))]
     return z.astype(np.float32)
 
@@ -358,8 +362,9 @@ def rutas_en_hoja(archivos, b, tol=5.0):
 def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=None, n_picos=18, sep_km=1.7, extras=None, excluir=(),
              ancho_tex=6144, res_dem=30.0, fuente_dem="gem15", geonames=True, correcciones=True, alturas=None, renombrar=None, minimo=None, n_pueblos=10, n_rios=7, osm=True, pueblos_extra=None, excluir_pueblos=(), excluir_rios=(), linea="TERRENO DE PAPEL · REPÚBLICA DOMINICANA", trabajo="trabajo",
              geologia=True, construida=True, pdf_geologia=None, ancho_capas=4096, satelite=None, ancho_satelite=None, progreso=None,
-             capa_picos=True, capa_montanas=True, capa_pueblos=True, capa_rios=True, capa_rutas=True, capas_propias=None):
+             capa_picos=True, capa_montanas=True, capa_pueblos=True, capa_rios=True, capa_rutas=True, capas_propias=None, olas=None):
     """capa_picos / capa_montanas / capa_pueblos / capa_rios: qué nombres se rotulan (picos = PK de GeoNames; montañas = lomas, montes, cordilleras).
+    olas: True = olas animadas en el mar (mar.png, ver olas.py); None = según correcciones_hojas.json (hoy, Monte Cristi).
     capas_propias: lista de dict(ruta, nombre=None, color=None, usar_colores=True): KML, KMZ, GPX, GeoJSON, Shapefile o GeoPackage propios
     que se montan sobre la hoja (ver capa_propia.py); se encienden y apagan en el visor con «Mis capas».
     capa_rutas: dibuja las rutas que correcciones_hojas.json da para esa hoja (hoy, las del Pico Duarte en Manabao).
@@ -387,7 +392,7 @@ def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=No
     _p(0.12, "Georreferenciando la hoja…"); print("1/5 georreferenciando…"); tif = os.path.join(trabajo, "hoja_utm.tif"); georef(pdf, tif, dpi=300, res=4.0)
     _p(0.22, "Preparando la textura de la hoja…"); print("2/5 textura de la hoja…"); tex, b = textura_hoja(tif, ancho=ancho_tex)
     Image.fromarray(tex).save(os.path.join(salida, "topo1988.jpg"), quality=78, optimize=True, progressive=True, subsampling="4:2:0")
-    dem = None; credito_dem = "AWS Terrain Tiles (SRTM)"
+    dem = None; credito_dem = "AWS Terrain Tiles (SRTM)"; _SIN_DATO.clear()
     _p(0.32, "Bajando el relieve…")
     if fuente_dem == "gem15":
         print("3/5 relieve (GEM-15, Google)…")
@@ -395,6 +400,16 @@ def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=No
         except Exception as e: print("  GEM-15 no disponible (", repr(e)[:90], "): se usa AWS Terrarium")
     if dem is None: print("3/5 relieve (AWS Terrarium)…"); dem = dem_terrarium(b, res=res_dem)
     h, w = dem.shape
+    mar = None
+    if olas if olas is not None else corr.get("olas"):
+        _p(0.44, "Buscando el mar para las olas…")
+        try:
+            import olas as _ol
+            m = _ol.mascara_mar(dem, tex, _SIN_DATO.get("m"))
+            if m is not None: mar = _ol.guardar_mar(m, (b[2] - b[0]) / w, salida); print(f"  olas: mar en el {mar['pct']} % de la hoja")
+            else: print("  (olas: no encontré mar abierto en esta hoja)")
+        except Exception as e:
+            print("  (olas no disponibles:", repr(e)[:120], ")")
     zmin, zmax = float(dem.min()), float(dem.max()); doff = math.floor(zmin) if zmin < 0 else 0
     q = np.clip(np.round((dem - doff) * 10), 0, 65535).astype(np.uint16)
     Image.fromarray(np.dstack([q >> 8, q & 255, np.zeros_like(q)]).astype(np.uint8)).save(os.path.join(salida, "dem.png"), optimize=True)
@@ -465,7 +480,7 @@ def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=No
     datos = dict(w=round(W_m / 1000, 3), h=round(H_m / 1000, 3), zmin=zmin, zmax=zmax, doff=doff, peaks=lista,
                  max=mx,
                  min={**dict(u=round(min(0.995, i_n / (w - 1)), 4), v=round(jn / (h - 1), 4), z=int(round(zmin)), s="DEM"), **(minimo or {})},
-                 pueblos=pueblos, rios=rios, rutas=rutas, propias=propias, titulo=titulo, sub=(f"Hoja topográfica {info['hoja']} · escala 1:50 000" if info else "Hoja topográfica · escala 1:50 000"),
+                 pueblos=pueblos, rios=rios, rutas=rutas, propias=propias, mar=mar, titulo=titulo, sub=(f"Hoja topográfica {info['hoja']} · escala 1:50 000" if info else "Hoja topográfica · escala 1:50 000"),
                  linea=linea, credito=cred, a1988=str(info.get("anio") or ""), capas=capas)
     json.dump(datos, open(os.path.join(salida, "datos.json"), "w", encoding="utf-8"), ensure_ascii=False)
     shutil.copy(os.path.join(AQUI, "plantilla", "index.html"), os.path.join(salida, "index.html")); open(os.path.join(salida, ".nojekyll"), "w").close()

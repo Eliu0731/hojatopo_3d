@@ -125,7 +125,7 @@ button#grab.on{background:#8a1f28;border-color:#8a1f28;color:#fff}
   <div class="g tl"><span class="tick on" id="t0">1988</span><input id="ed" type="range" min="0" max="100" value="0" aria-label="Edición"><span class="tick" id="t1">Actual</span></div>
   <div class="g"><span>Color</span><input id="co" class="corto" type="range" min="0" max="100" value="40" aria-label="Color por altura"></div>
   <div class="g"><span>Relieve</span><input id="ex" class="corto" type="range" min="10" max="50" value="26" aria-label="Exageración vertical"><span id="exv">2,6×</span></div>
-  <button id="bn" class="on">Cumbres</button><button id="bp" class="on">Pueblos</button><button id="br" class="on">Ríos</button><button id="bs" style="display:none" title="Imagen satelital sin nubes"></button><span class="g" id="sow" style="display:none"><input id="so" class="corto" type="range" min="10" max="100" value="100" aria-label="Opacidad del satélite"></span><button id="bg" style="display:none" title="Unidades geológicas del SGN (1:50 000)">Geología</button><span class="g" id="gow" style="display:none"><input id="go" class="corto" type="range" min="10" max="100" value="72" aria-label="Opacidad de la geología"></span><button id="bc" style="display:none" title="Huella de los edificios (Overture Maps)">Huella construida</button><button id="bpro" style="display:none" title="Tus capas (KML, KMZ, GPX, GeoJSON…) montadas sobre la hoja">Mis capas</button><button id="bru" style="display:none" title="Rutas de senderismo sobre el relieve, con su perfil topográfico">Rutas</button><button id="rst">Vista general</button><button id="fs" title="Pantalla completa (tecla F)">⛶ Pantalla completa</button><button id="grab" title="Graba el vuelo guiado en video con títulos y nombres (MP4 en Chrome; WebM en otros)">● Grabar video</button><select id="calv" title="Tamaño del video" aria-label="Tamaño del video"><option value="x">Para X (720p, liviano)</option><option value="alta">Alta (1080p)</option></select><button id="ocultar" title="Ocultar controles (tecla H)">▾ Ocultar</button>
+  <button id="bn" class="on">Cumbres</button><button id="bp" class="on">Pueblos</button><button id="br" class="on">Ríos</button><button id="bs" style="display:none" title="Imagen satelital sin nubes"></button><span class="g" id="sow" style="display:none"><input id="so" class="corto" type="range" min="10" max="100" value="100" aria-label="Opacidad del satélite"></span><button id="bg" style="display:none" title="Unidades geológicas del SGN (1:50 000)">Geología</button><span class="g" id="gow" style="display:none"><input id="go" class="corto" type="range" min="10" max="100" value="72" aria-label="Opacidad de la geología"></span><button id="bc" style="display:none" title="Huella de los edificios (Overture Maps)">Huella construida</button><button id="bol" style="display:none" title="Olas animadas en el mar">Olas</button><button id="bpro" style="display:none" title="Tus capas (KML, KMZ, GPX, GeoJSON…) montadas sobre la hoja">Mis capas</button><button id="bru" style="display:none" title="Rutas de senderismo sobre el relieve, con su perfil topográfico">Rutas</button><button id="rst">Vista general</button><button id="fs" title="Pantalla completa (tecla F)">⛶ Pantalla completa</button><button id="grab" title="Graba el vuelo guiado en video con títulos y nombres (MP4 en Chrome; WebM en otros)">● Grabar video</button><select id="calv" title="Tamaño del video" aria-label="Tamaño del video"><option value="x">Para X (720p, liviano)</option><option value="alta">Alta (1080p)</option></select><button id="ocultar" title="Ocultar controles (tecla H)">▾ Ocultar</button>
 </div>
 <div id="lat"><button id="brj" title="Norte arriba"><svg viewBox="0 0 24 24"><g id="aguja"><path d="M12 2l4 10H8z" fill="#e0653a"/><path d="M12 22l-4-10h8z" fill="#cfc6b0"/></g></svg></button><button id="d2" title="Vista 2D / 3D">2D</button><button id="zi" title="Acercar">+</button><button id="zo" title="Alejar">−</button></div>
 <div id="player"><button id="pl" title="Reproducir / pausar el vuelo">▶</button><button id="pr" title="Volver al inicio">⏮</button><span id="tm">0:00 / 0:00</span><div id="sw"><input id="sc" type="range" min="0" max="1000" value="0" aria-label="Posición del vuelo"><div id="marcas"></div></div><button id="vl" title="Velocidad">1×</button></div>
@@ -179,6 +179,7 @@ const [tA,tB]=await Promise.all([ld(AS('topo1988.jpg')),ld(AS('actual.jpg'))]);
 const CAP=datos.capas||{}; const vacia=new THREE.DataTexture(new Uint8Array([0,0,0,0]),1,1,THREE.RGBAFormat); vacia.needsUpdate=true;
 const tS=CAP.satelite?await ld(AS(CAP.satelite.f)).catch(()=>{delete CAP.satelite;return vacia}):vacia;
 const [tG,tC]=await Promise.all([CAP.geologia?ld(AS(CAP.geologia.f)).catch(()=>{delete CAP.geologia;return vacia}):vacia, CAP.construida?ld(AS(CAP.construida.f)).catch(()=>{delete CAP.construida;return vacia}):vacia]);
+const tMar=datos.mar?await ld(AS(datos.mar.f)).catch(()=>null):null; if(tMar){tMar.encoding=THREE.LinearEncoding; tMar.needsUpdate=true;}
 const PROP=(datos.propias||[]).slice(0,3); PROP.forEach(c=>c.on=true);   // capas propias del panel (KML, KMZ…): líneas, polígonos (PNG) y puntos
 const tP=await Promise.all([0,1,2].map(i=>PROP[i]&&PROP[i].f?ld(AS(PROP[i].f)).catch(()=>{PROP[i].f=null;return vacia}):vacia));
 const uni={uP1:{value:tP[0]},uP2:{value:tP[1]},uP3:{value:tP[2]},uQ1:{value:0},uQ2:{value:0},uQ3:{value:0},uPF:{value:.35},uTex2:{value:tB},uMix:{value:0},uTint:{value:.4},uSat:{value:tS},uSO:{value:0},uGeo:{value:tG},uBld:{value:tC},uGO:{value:0},uBO:{value:0}};
@@ -257,7 +258,31 @@ function construirPropias(){PROP.forEach((cp,k)=>{const g=capasPr[k]; g.children
           for(const sg of [1,-1]){const xx=x+nx*sg, yy=y+ny*sg; P.push(xx,yy,toZ(zAt(Math.min(1,Math.max(0,xx/W+.5)),Math.min(1,Math.max(0,.5-yy/H))))+.028);}
           if(i){const q=base+(i-1)*2; I.push(q,q+1,q+2,q+1,q+3,q+2);}}}
       const gg=new THREE.BufferGeometry(); gg.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); gg.setIndex(I); const m=new THREE.Mesh(gg,matPr(L.c||cp.c)); m.renderOrder=3; g.add(m);}});}
-function actualizarZ(){for(let r=0;r<NH;r++)for(let c=0;c<NW;c++)pos.setZ(r*NW+c,toZ(dem[r*NW+c])); pos.needsUpdate=true; geo.computeVertexNormals(); paredes(); construirRios(); construirRutas(); construirPropias();}
+// ---- olas animadas en el mar (solo si la hoja trae mar.png: rojo = mar, verde = distancia a la costa) ----
+const uniA={uT:{value:0},uMar:{value:tMar},uSol:{value:new THREE.Vector3(-20,16,24).normalize()}}; let agua=null;
+if(tMar){const aw=Math.min(NW,420), ah=Math.max(2,Math.round(aw*NH/NW));
+  const vs=`uniform float uT; uniform sampler2D uMar; varying vec2 vUv; varying vec3 vPos;
+    float ola(vec2 p,float t){return .45*sin(dot(p,vec2(.92,.38))*14.-t*1.25)+.30*sin(dot(p,vec2(-.35,.94))*21.-t*1.7)+.25*sin(dot(p,vec2(.62,-.78))*33.-t*2.3);}
+    void main(){vUv=uv; vec3 p=position; float m=texture2D(uMar,uv).r; p.z+=.0055*ola(p.xy,uT)*m; vec4 w=modelMatrix*vec4(p,1.); vPos=w.xyz; gl_Position=projectionMatrix*viewMatrix*w;}`;
+  const fs=`uniform float uT; uniform sampler2D uMar; uniform vec3 uSol; varying vec2 vUv; varying vec3 vPos;
+    vec3 onda(vec2 p,vec2 k,float f,float s,float a,float t){float ph=dot(p,k)*f-t*s; return vec3(a*f*k*cos(ph),a*sin(ph));}
+    void main(){vec4 m=texture2D(uMar,vUv); if(m.r<.03)discard; float d=m.g; vec2 p=vPos.xy; float t=uT;
+      vec3 w=onda(p,vec2(.92,.38),14.,1.25,.45,t)+onda(p,vec2(-.35,.94),21.,1.7,.30,t)+onda(p,vec2(.62,-.78),33.,2.3,.25,t)
+            +onda(p,vec2(.2,.98),90.,3.1,.025,t)+onda(p,vec2(-.85,.53),130.,3.7,.018,t)+onda(p,vec2(.71,.71),170.,4.3,.012,t);
+      vec3 n=normalize(vec3(-w.xy*.030,1.)); vec3 v=normalize(cameraPosition-vPos);
+      vec3 hondo=vec3(.010,.075,.20), bajo=vec3(.06,.36,.42); vec3 col=mix(bajo,hondo,smoothstep(0.,.75,d))*(1.+.10*w.z);
+      float fr=pow(1.-max(dot(n,v),0.),3.); col=mix(col,vec3(.42,.55,.66),fr*.55);
+      vec3 hh=normalize(uSol+v); col+=vec3(1.,.93,.80)*pow(max(dot(n,hh),0.),40.)*.35;
+      float orilla=1.-smoothstep(0.,.18,d); float banda=smoothstep(.6,1.,.5+.5*sin(d*95.+t*1.9+sin(p.x*2.7+p.y*1.9)*1.6));
+      float espuma=orilla*(.75*banda+.7*(1.-smoothstep(0.,.025,d)));
+      float cresta=smoothstep(.80,1.,.5+.5*w.z/1.0)*smoothstep(.25,.7,d)*.10;
+      col=mix(col,vec3(.90,.94,.96),clamp(espuma+cresta,0.,1.));
+      gl_FragColor=linearToOutputTexel(vec4(col,m.r*.93));}`;
+  agua=new THREE.Mesh(new THREE.PlaneGeometry(W,H,aw-1,ah-1),new THREE.ShaderMaterial({uniforms:uniA,vertexShader:vs,fragmentShader:fs,transparent:true,depthWrite:false}));
+  agua.renderOrder=1; agua.userData={aw,ah}; agua.visible=Q.get('olas')!=='0'; scene.add(agua);}
+function alturaAgua(){if(!agua)return; const {aw,ah}=agua.userData, p=agua.geometry.attributes.position;   // superficie a nivel del mar, nunca por debajo del terreno plano de la costa
+  for(let r=0;r<ah;r++)for(let c=0;c<aw;c++)p.setZ(r*aw+c,toZ(Math.max(0,zAt(c/(aw-1),r/(ah-1))))+.012); p.needsUpdate=true;}
+function actualizarZ(){for(let r=0;r<NH;r++)for(let c=0;c<NW;c++)pos.setZ(r*NW+c,toZ(dem[r*NW+c])); pos.needsUpdate=true; geo.computeVertexNormals(); paredes(); construirRios(); construirRutas(); construirPropias(); alturaAgua();}
 actualizarZ();
 // ---- notas (solo montañas y alturas extremas) ----
 const cont=$('#notas'); const notas=[]; const P3=(u,v)=>new THREE.Vector3((u-.5)*W,(.5-v)*H,0);
@@ -359,6 +384,7 @@ if(PROP.length){$('#bpro').style.display='';
   if($('#prel'))$('#prel').oninput=e=>{uni.uPF.value=+e.target.value/100; $('#prelv').textContent=e.target.value+' %';};
   capasPropias();}
 $('#bpro').onclick=()=>{verPro=!verPro; capasPropias();};
+if(agua){$('#bol').style.display=''; $('#bol').classList.toggle('on',agua.visible); $('#bol').onclick=()=>{agua.visible=!agua.visible; $('#bol').classList.toggle('on',agua.visible);};}
 // ---- vuelo guiado: viaja entre lugares y en cada uno hace una toma amplia y otra MACRO (muy cerca, con profundidad de campo) ----
 const G={rec:null,lienzo:null,ctx:null,trozos:[],tipo:''};   // grabación de video (se define más abajo)
 const cap=$('#cap'); let vuelo=null, VEL=1, macro=false;
@@ -474,6 +500,7 @@ function tam(){const w=innerWidth,h=innerHeight; R.setSize(w,h,false); cam.aspec
 addEventListener('resize',tam); tam();
 function frame(){
   if(vuelo)pasoVuelo(); else ctl.update();
+  uniA.uT.value=(vuelo&&vuelo.fijo!==null)?vuelo.fijo:performance.now()/1000;
   const dist=cam.position.distanceTo(ctl.target); const usarDoF=comp&&(vuelo||dist<22)&&Q.get('dof')!=='0'; const cm=vuelo?sstep(7,2.6,dist):0; macro=!!vuelo&&dist<4.6;
   if(usarDoF){bokeh.uniforms.focus.value=dist; bokeh.uniforms.aperture.value=.0055+.017*cm; bokeh.uniforms.maxblur.value=.011+.014*cm; comp.render();} else R.render(scene,cam);
   if(marca.visible)marca.scale.setScalar(cam.position.distanceTo(marca.position)*.007);
