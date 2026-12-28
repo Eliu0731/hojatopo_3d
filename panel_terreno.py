@@ -83,6 +83,7 @@ def mostrar(hoja_inicial="Bonao", extras=None, excluir=(), pueblos_extra=None, e
     n_rios = W.IntSlider(value=7, min=1, max=20, description="Ríos", style=est, layout=lay)
     c_rutas = W.Checkbox(value=True, description="Rutas al Pico Duarte (La Ciénaga, Mata Grande y Sabaneta)", indent=False, layout=W.Layout(width="480px"))
     c_olas = W.Checkbox(value=True, description="Olas animadas en el mar", indent=False, layout=W.Layout(width="480px"))
+    c_lluvia = W.Checkbox(value=False, description="Lluvia animada (se enciende y apaga en el visor con «Lluvia»)", indent=False, layout=W.Layout(width="480px"))
     try: _corr = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "correcciones_hojas.json"), encoding="utf-8"))
     except Exception: _corr = {}
     con_rutas = {k for k, v in _corr.items() if v.get("rutas")}; con_olas = {k for k, v in _corr.items() if v.get("olas")}
@@ -198,7 +199,7 @@ def mostrar(hoja_inicial="Bonao", extras=None, excluir=(), pueblos_extra=None, e
                                  n_pueblos=n_pueblos.value, n_rios=n_rios.value, osm=c_pueblos.value or c_rios.value,
                                  pueblos_extra=pueblos_extra, excluir_pueblos=excluir_pueblos, excluir_rios=excluir_rios,
                                  capa_picos=c_picos.value, capa_montanas=c_montanas.value, capa_pueblos=c_pueblos.value, capa_rios=c_rios.value,
-                                 capa_rutas=c_rutas.value, olas=None if c_olas.value else False,
+                                 capa_rutas=c_rutas.value, olas=None if c_olas.value else False, lluvia=c_lluvia.value,
                                  fuente_dem=dem.value, res_dem=float(res_dem.value),
                                  geologia=geologia.value, construida=construida.value,
                                  satelite=satelite.value, ancho_satelite=int(res_sat.value), progreso=_prog,
@@ -234,7 +235,7 @@ def mostrar(hoja_inicial="Bonao", extras=None, excluir=(), pueblos_extra=None, e
         W.HTML("<b>Hoja</b>"), hoja, hoja_txt, caja_propio, autor,
         W.HTML("<b>Nombres en el mapa</b>"), W.HBox([c_pueblos, c_picos, c_montanas, c_rios]), c_rutas, c_olas, n_picos, sep_km, n_pueblos, n_rios, nombres_txt,
         W.HTML("<b>Relieve</b>"), dem, res_dem,
-        W.HTML("<b>Capas del visor</b>"), satelite, res_sat, W.HBox([geologia, construida]), capas_info,
+        W.HTML("<b>Capas del visor</b>"), satelite, res_sat, W.HBox([geologia, construida]), c_lluvia, capas_info,
         W.HTML("<b>Mis capas (opcional): KML, KMZ, GPX, GeoJSON, Shapefile .zip o GeoPackage</b>"), W.HBox([sube_capa, b_quitar]), ruta_capa, W.HBox([color_capa, colores_archivo]), capas_txt,
         b_gen, barra, txt, caja_reg, salida,
     ])

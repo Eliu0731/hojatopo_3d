@@ -362,8 +362,9 @@ def rutas_en_hoja(archivos, b, tol=5.0):
 def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=None, n_picos=18, sep_km=1.7, extras=None, excluir=(),
              ancho_tex=6144, res_dem=30.0, fuente_dem="gem15", geonames=True, correcciones=True, alturas=None, renombrar=None, minimo=None, n_pueblos=10, n_rios=7, osm=True, pueblos_extra=None, excluir_pueblos=(), excluir_rios=(), linea="TERRENO DE PAPEL · REPÚBLICA DOMINICANA", trabajo="trabajo",
              geologia=True, construida=True, pdf_geologia=None, ancho_capas=4096, satelite=None, ancho_satelite=None, progreso=None,
-             capa_picos=True, capa_montanas=True, capa_pueblos=True, capa_rios=True, capa_rutas=True, capas_propias=None, olas=None):
+             capa_picos=True, capa_montanas=True, capa_pueblos=True, capa_rios=True, capa_rutas=True, capas_propias=None, olas=None, lluvia=False):
     """capa_picos / capa_montanas / capa_pueblos / capa_rios: qué nombres se rotulan (picos = PK de GeoNames; montañas = lomas, montes, cordilleras).
+    lluvia: True = el visor abre con la lluvia animada encendida (en cualquier hoja se puede encender con su botón «Lluvia»).
     olas: True = olas animadas en el mar (mar.png, ver olas.py); None = según correcciones_hojas.json (hoy, Monte Cristi).
     capas_propias: lista de dict(ruta, nombre=None, color=None, usar_colores=True): KML, KMZ, GPX, GeoJSON, Shapefile o GeoPackage propios
     que se montan sobre la hoja (ver capa_propia.py); se encienden y apagan en el visor con «Mis capas».
@@ -480,7 +481,7 @@ def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=No
     datos = dict(w=round(W_m / 1000, 3), h=round(H_m / 1000, 3), zmin=zmin, zmax=zmax, doff=doff, peaks=lista,
                  max=mx,
                  min={**dict(u=round(min(0.995, i_n / (w - 1)), 4), v=round(jn / (h - 1), 4), z=int(round(zmin)), s="DEM"), **(minimo or {})},
-                 pueblos=pueblos, rios=rios, rutas=rutas, propias=propias, mar=mar, titulo=titulo, sub=(f"Hoja topográfica {info['hoja']} · escala 1:50 000" if info else "Hoja topográfica · escala 1:50 000"),
+                 pueblos=pueblos, rios=rios, rutas=rutas, propias=propias, mar=mar, lluvia=bool(lluvia), titulo=titulo, sub=(f"Hoja topográfica {info['hoja']} · escala 1:50 000" if info else "Hoja topográfica · escala 1:50 000"),
                  linea=linea, credito=cred, a1988=str(info.get("anio") or ""), capas=capas)
     json.dump(datos, open(os.path.join(salida, "datos.json"), "w", encoding="utf-8"), ensure_ascii=False)
     shutil.copy(os.path.join(AQUI, "plantilla", "index.html"), os.path.join(salida, "index.html")); open(os.path.join(salida, ".nojekyll"), "w").close()
