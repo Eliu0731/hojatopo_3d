@@ -1,0 +1,1 @@
+Rama solo para probar el visor en un navegador (relieve real de AWS Terrain Tiles y textura de prueba). No es para usar.

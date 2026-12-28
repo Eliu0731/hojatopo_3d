@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="es">
-<head>
+<head><script>window.__errores=[];addEventListener('error',e=>{__errores.push(String(e.message||e));(document.getElementById('errores')||{}).textContent='ERRORES: '+__errores.join(' | ');});addEventListener('unhandledrejection',e=>{__errores.push('promesa: '+String(e.reason&&e.reason.message||e.reason));(document.getElementById('errores')||{}).textContent='ERRORES: '+__errores.join(' | ');});
+setInterval(()=>{const d=document.getElementById('errores');if(d&&!__errores.length)d.textContent='sin errores · '+(document.querySelector('canvas')?'canvas ok':'sin canvas');},2000);</script>
+<div id="errores" style="position:fixed;right:6px;top:6px;z-index:99;font:11px monospace;background:#fff;color:#a00;padding:2px 5px">cargando…</div>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Terreno de papel</title>

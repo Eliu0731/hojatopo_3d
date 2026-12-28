@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Mi capa de prueba</name>
+<Style id="v"><IconStyle><color>ff00ff00</color></IconStyle><LineStyle><color>ff0000ff</color><width>3</width></LineStyle></Style>
+<Placemark><name>Mirador de prueba</name><styleUrl>#v</styleUrl><Point><coordinates>-70.66,19.765,0</coordinates></Point></Placemark>
+<Placemark><name>Sendero de prueba</name><styleUrl>#v</styleUrl><LineString><coordinates>-70.70,19.74 -70.68,19.75 -70.66,19.765</coordinates></LineString></Placemark></Document></kml>

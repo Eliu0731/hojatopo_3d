@@ -1,8 +1,0 @@
-pymupdf
-rasterio
-pyproj
-httpx
-opencv-python-headless
-pillow
-scipy
-duckdb
