@@ -365,7 +365,7 @@ def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=No
              capa_picos=True, capa_montanas=True, capa_pueblos=True, capa_rios=True, capa_rutas=True, capas_propias=None, olas=None, lluvia=False):
     """capa_picos / capa_montanas / capa_pueblos / capa_rios: qué nombres se rotulan (picos = PK de GeoNames; montañas = lomas, montes, cordilleras).
     lluvia: True = el visor abre con la lluvia animada encendida (en cualquier hoja se puede encender con su botón «Lluvia»).
-    olas: True = olas animadas en el mar (mar.png, ver olas.py); None = según correcciones_hojas.json (hoy, Monte Cristi).
+    olas: True = olas animadas en el mar (mar.png, ver olas.py); None = en toda hoja que toque el mar (oceano_rd.png); False = sin olas.
     capas_propias: lista de dict(ruta, nombre=None, color=None, usar_colores=True): KML, KMZ, GPX, GeoJSON, Shapefile o GeoPackage propios
     que se montan sobre la hoja (ver capa_propia.py); se encienden y apagan en el visor con «Mis capas».
     capa_rutas: dibuja las rutas que correcciones_hojas.json da para esa hoja (hoy, las del Pico Duarte en Manabao).
@@ -402,11 +402,14 @@ def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=No
     if dem is None: print("3/5 relieve (AWS Terrarium)…"); dem = dem_terrarium(b, res=res_dem)
     h, w = dem.shape
     mar = None
-    if olas if olas is not None else corr.get("olas"):
+    if olas is None:                                                  # por defecto: en toda hoja que toque el mar
+        try: import olas as _ol; olas = bool(corr.get("olas")) or _ol.costera_utm(b)
+        except Exception: olas = bool(corr.get("olas"))
+    if olas:
         _p(0.44, "Buscando el mar para las olas…")
         try:
             import olas as _ol
-            m = _ol.mascara_mar(dem, tex, _SIN_DATO.get("m"))
+            m = _ol.mascara_mar(dem, tex, _SIN_DATO.get("m"), oceano_hoja=_ol.oceano_en_hoja(b, dem.shape), res=(b[2] - b[0]) / w)
             if m is not None: mar = _ol.guardar_mar(m, (b[2] - b[0]) / w, salida); print(f"  olas: mar en el {mar['pct']} % de la hoja")
             else: print("  (olas: no encontré mar abierto en esta hoja)")
         except Exception as e:
@@ -477,7 +480,7 @@ def preparar(hoja=None, pdf=None, salida="visor", titulo=None, autor="", anio=No
     if cerca: picos = [p for p in picos if p is not cerca[0]]
     lista = [mx] + [dict(n=p["n"], u=round(p["u"], 4), v=round(p["v"], 4), z=p["z"], s=p["s"]) for p in picos]
     cred = (f"Mapa: Instituto Cartográfico Militar RD / DMA, serie E733 hoja {info['hoja']}, ed. {info['anio']} (Perry-Castañeda Library, UT Austin)" if info
-            else "Mapa: hoja topográfica 1:50 000") + f" · Relieve: {credito_dem} · Nombres: GeoNames" + (" · Ríos y pueblos: © colaboradores de OpenStreetMap" if osm else "") + (f" · Satélite: {capas['satelite']['fuente']}" if "satelite" in capas else "") + (f" · Geología: {capas['geologia']['fuente']}" if "geologia" in capas else "") + (f" · Edificios: {capas['construida']['fuente']}" if "construida" in capas else "") + ((" · Rutas: " + ", ".join(sorted({r["fuente"] or "archivo" for r in rutas})) + " (" + ", ".join(r["autor"] for r in rutas if r["autor"]) + ")") if rutas else "") + ((" · Capas propias: " + ", ".join(c["n"] for c in propias)) if propias else "") + (f" · Elaboración: {autor}" if autor else "")
+            else "Mapa: hoja topográfica 1:50 000") + f" · Relieve: {credito_dem} · Nombres: GeoNames" + (" · Ríos y pueblos: © colaboradores de OpenStreetMap" if osm else "") + (f" · Satélite: {capas['satelite']['fuente']}" if "satelite" in capas else "") + (f" · Geología: {capas['geologia']['fuente']}" if "geologia" in capas else "") + (f" · Edificios: {capas['construida']['fuente']}" if "construida" in capas else "") + ((" · Rutas: " + ", ".join(sorted({r["fuente"] or "archivo" for r in rutas})) + " (" + ", ".join(r["autor"] for r in rutas if r["autor"]) + ")") if rutas else "") + ((" · Capas propias: " + ", ".join(c["n"] for c in propias)) if propias else "") + (" · Costa: AWS Terrain Tiles" if mar else "") + (f" · Elaboración: {autor}" if autor else "")
     datos = dict(w=round(W_m / 1000, 3), h=round(H_m / 1000, 3), zmin=zmin, zmax=zmax, doff=doff, peaks=lista,
                  max=mx,
                  min={**dict(u=round(min(0.995, i_n / (w - 1)), 4), v=round(jn / (h - 1), 4), z=int(round(zmin)), s="DEM"), **(minimo or {})},

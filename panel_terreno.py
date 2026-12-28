@@ -82,17 +82,19 @@ def mostrar(hoja_inicial="Bonao", extras=None, excluir=(), pueblos_extra=None, e
     n_pueblos = W.IntSlider(value=10, min=1, max=30, description="Pueblos", style=est, layout=lay)
     n_rios = W.IntSlider(value=7, min=1, max=20, description="Ríos", style=est, layout=lay)
     c_rutas = W.Checkbox(value=True, description="Rutas al Pico Duarte (La Ciénaga, Mata Grande y Sabaneta)", indent=False, layout=W.Layout(width="480px"))
-    c_olas = W.Checkbox(value=True, description="Olas animadas en el mar", indent=False, layout=W.Layout(width="480px"))
+    c_olas = W.Checkbox(value=True, description="Olas animadas en el mar (hojas con costa)", indent=False, layout=W.Layout(width="480px"))
     c_lluvia = W.Checkbox(value=False, description="Lluvia animada (se enciende y apaga en el visor con «Lluvia»)", indent=False, layout=W.Layout(width="480px"))
     try: _corr = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "correcciones_hojas.json"), encoding="utf-8"))
     except Exception: _corr = {}
     con_rutas = {k for k, v in _corr.items() if v.get("rutas")}; con_olas = {k for k, v in _corr.items() if v.get("olas")}
+    try: import olas as _olas; _costera = _olas.hoja_costera
+    except Exception: _costera = lambda codigo: False
 
     def al_rutas(_=None):
         try: h = cat.desde_opcion(hoja.value, cat.cargar_catalogo(actualizar=False))
         except Exception: h = None
         c_rutas.layout.display = "" if h and h["hoja"] in con_rutas else "none"
-        c_olas.layout.display = "" if h and h["hoja"] in con_olas else "none"
+        c_olas.layout.display = "" if (h is None and hoja.value == cat.PROPIO) or (h and (h["hoja"] in con_olas or _costera(h["hoja"]))) else "none"
     hoja.observe(al_rutas, names="value"); al_rutas()
     nombres_txt = W.HTML("<small>Picos y montañas salen de GeoNames con la altura del relieve; pueblos y ríos, de OpenStreetMap y GeoNames. "
                          "En el visor se encienden y apagan con sus botones. Las rutas solo salen en la hoja de Manabao.</small>")
