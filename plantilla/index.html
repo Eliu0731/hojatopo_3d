@@ -125,7 +125,7 @@ button#grab.on{background:#8a1f28;border-color:#8a1f28;color:#fff}
   <div class="g tl"><span class="tick on" id="t0">1988</span><input id="ed" type="range" min="0" max="100" value="0" aria-label="Edición"><span class="tick" id="t1">Actual</span></div>
   <div class="g"><span>Color</span><input id="co" class="corto" type="range" min="0" max="100" value="40" aria-label="Color por altura"></div>
   <div class="g"><span>Relieve</span><input id="ex" class="corto" type="range" min="10" max="50" value="26" aria-label="Exageración vertical"><span id="exv">2,6×</span></div>
-  <button id="bn" class="on">Cumbres</button><button id="bp" class="on">Pueblos</button><button id="br" class="on">Ríos</button><button id="bs" style="display:none" title="Imagen satelital sin nubes"></button><span class="g" id="sow" style="display:none"><input id="so" class="corto" type="range" min="10" max="100" value="100" aria-label="Opacidad del satélite"></span><button id="bg" style="display:none" title="Unidades geológicas del SGN (1:50 000)">Geología</button><span class="g" id="gow" style="display:none"><input id="go" class="corto" type="range" min="10" max="100" value="72" aria-label="Opacidad de la geología"></span><button id="bc" style="display:none" title="Huella de los edificios (Overture Maps)">Huella construida</button><button id="bol" style="display:none" title="Olas animadas en el mar">Olas</button><button id="bll" title="Lluvia animada sobre la hoja">Lluvia</button><span class="g" id="llw" style="display:none"><input id="lli" class="corto" type="range" min="10" max="100" value="60" aria-label="Intensidad de la lluvia"></span><button id="bpro" style="display:none" title="Tus capas (KML, KMZ, GPX, GeoJSON…) montadas sobre la hoja">Mis capas</button><button id="bru" style="display:none" title="Rutas de senderismo sobre el relieve, con su perfil topográfico">Rutas</button><button id="rst">Vista general</button><button id="fs" title="Pantalla completa (tecla F)">⛶ Pantalla completa</button><button id="grab" title="Graba el vuelo guiado en video con títulos y nombres (MP4 en Chrome; WebM en otros)">● Grabar video</button><select id="calv" title="Tamaño del video" aria-label="Tamaño del video"><option value="x">Para X (720p, liviano)</option><option value="alta">Alta (1080p)</option></select><button id="ocultar" title="Ocultar controles (tecla H)">▾ Ocultar</button>
+  <button id="bn" class="on">Cumbres</button><button id="bp" class="on">Pueblos</button><button id="br" class="on">Ríos</button><button id="bs" style="display:none" title="Imagen satelital sin nubes"></button><span class="g" id="sow" style="display:none"><input id="so" class="corto" type="range" min="10" max="100" value="100" aria-label="Opacidad del satélite"></span><button id="bg" style="display:none" title="Unidades geológicas del SGN (1:50 000)">Geología</button><span class="g" id="gow" style="display:none"><input id="go" class="corto" type="range" min="10" max="100" value="72" aria-label="Opacidad de la geología"></span><button id="bc" style="display:none" title="Huella de los edificios (Overture Maps)">Huella construida</button><button id="bol" style="display:none" title="Olas animadas en el mar">Olas</button><button id="bll" title="Lluvia animada sobre la hoja">Lluvia</button><span class="g" id="llw" style="display:none"><input id="lli" class="corto" type="range" min="10" max="100" value="60" aria-label="Intensidad de la lluvia"><label id="llel" title="El agua de la lluvia baja por las laderas hasta los cauces"><input id="lle" type="checkbox" checked> laderas</label></span><button id="bpro" style="display:none" title="Tus capas (KML, KMZ, GPX, GeoJSON…) montadas sobre la hoja">Mis capas</button><button id="bru" style="display:none" title="Rutas de senderismo sobre el relieve, con su perfil topográfico">Rutas</button><button id="rst">Vista general</button><button id="fs" title="Pantalla completa (tecla F)">⛶ Pantalla completa</button><button id="grab" title="Graba el vuelo guiado en video con títulos y nombres (MP4 en Chrome; WebM en otros)">● Grabar video</button><select id="calv" title="Tamaño del video" aria-label="Tamaño del video"><option value="x">Para X (720p, liviano)</option><option value="alta">Alta (1080p)</option></select><button id="ocultar" title="Ocultar controles (tecla H)">▾ Ocultar</button>
 </div>
 <div id="lat"><button id="brj" title="Norte arriba"><svg viewBox="0 0 24 24"><g id="aguja"><path d="M12 2l4 10H8z" fill="#e0653a"/><path d="M12 22l-4-10h8z" fill="#cfc6b0"/></g></svg></button><button id="d2" title="Vista 2D / 3D">2D</button><button id="zi" title="Acercar">+</button><button id="zo" title="Alejar">−</button></div>
 <div id="player"><button id="pl" title="Reproducir / pausar el vuelo">▶</button><button id="pr" title="Volver al inicio">⏮</button><span id="tm">0:00 / 0:00</span><div id="sw"><input id="sc" type="range" min="0" max="1000" value="0" aria-label="Posición del vuelo"><div id="marcas"></div></div><button id="vl" title="Velocidad">1×</button></div>
@@ -294,7 +294,42 @@ const lluvia=(()=>{const P=new Float32Array(LLN*6), E=new Float32Array(LLN*2);
         p+=vec3(uViento,1.)*aE*uLen; vE=aE; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
     fragmentShader:`uniform float uOp; varying float vE; void main(){gl_FragColor=linearToOutputTexel(vec4(.62,.70,.80,mix(.62,0.,vE)*uOp));}`});
   const l=new THREE.LineSegments(g,m); l.frustumCulled=false; l.renderOrder=5; l.visible=false; scene.add(l); return l;})();
-function actualizarZ(){for(let r=0;r<NH;r++)for(let c=0;c<NW;c++)pos.setZ(r*NW+c,toZ(dem[r*NW+c])); pos.needsUpdate=true; geo.computeVertexNormals(); paredes(); construirRios(); construirRutas(); construirPropias(); alturaAgua();}
+// ---- escorrentía: con la lluvia, hilos de agua bajan por las laderas siguiendo la pendiente del relieve hasta juntarse en los cauces ----
+const uniE={uT:{value:0},uT0:{value:0},uOp:{value:1}}; const ESC=(()=>{
+  const dxm=W*1000/(NW-1), dym=H*1000/(NH-1); let sem=20261228; const rnd=()=>{sem=(sem+0x6D2B79F5)|0; let t=Math.imul(sem^sem>>>15,1|sem); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296;};
+  const GX=new Float32Array(NW*NH), GY=new Float32Array(NW*NH);   // pendiente del relieve en cada celda (m/m)
+  for(let r=1;r<NH-1;r++)for(let c=1;c<NW-1;c++){const i=r*NW+c; GX[i]=(dem[i+1]-dem[i-1])/(2*dxm); GY[i]=(dem[i+NW]-dem[i-NW])/(2*dym);}
+  const bil=(A,x,y)=>{const i=Math.min(NW-2,Math.max(0,Math.floor(x))), j=Math.min(NH-2,Math.max(0,Math.floor(y))), fx=x-i, fy=y-j, k=j*NW+i; return (A[k]*(1-fx)+A[k+1]*fx)*(1-fy)+(A[k+NW]*(1-fx)+A[k+NW+1]*fx)*fy;};
+  const cand=[]; for(let r=2;r<NH-2;r+=2)for(let c=2;c<NW-2;c+=2){const i=r*NW+c; if(dem[i]>1&&Math.hypot(GX[i],GY[i])>.14)cand.push(i);}   // laderas de más de ~8°
+  const pasoM=.8*Math.min(dxm,dym), nS=Math.min(2200,cand.length), visto=new Uint8Array(NW*NH), cam_=[];
+  for(let k=0;k<nS;k++){const j=Math.floor(rnd()*cand.length); const i0=cand[j]; cand[j]=cand[cand.length-1]; cand.pop();
+    let x=i0%NW+rnd()-.5, y=Math.floor(i0/NW)+rnd()-.5, celda=-1, zmin=Infinity, quieto=0; const P=[], paso=[];
+    for(let n=0;n<700;n++){if(x<1||y<1||x>NW-2||y>NH-2)break; const gx=bil(GX,x,y), gy=bil(GY,x,y), g=Math.hypot(gx,gy), z=zAt(x/(NW-1),y/(NH-1));
+      if(z<=0||g<.004)break; if(z<zmin-.05){zmin=z; quieto=0;} else if(++quieto>8)break;   // el mar, lo llano o una hondonada
+      if(n%2===0)P.push([x/(NW-1),y/(NH-1)]);
+      const q=Math.round(y)*NW+Math.round(x); if(q!==celda){celda=q; paso.push(q); if(visto[q]>=3&&P.length>6)break;}   // ya se juntó con otro hilo
+      x-=gx/g*pasoM/dxm; y-=gy/g*pasoM/dym;}   // baja por la línea de máxima pendiente
+    if(P.length<6)continue; paso.forEach(q=>{if(visto[q]<255)visto[q]++;});
+    const T=[0]; for(let m=1;m<P.length;m++){const ds=Math.hypot((P[m][0]-P[m-1][0])*W,(P[m][1]-P[m-1][1])*H), dz=Math.max(0,zAt(...P[m-1])-zAt(...P[m]))/1000;
+      T.push(T[m-1]+ds/(.25+2.6*Math.sqrt(dz/Math.max(ds,1e-4))));}   // corre más rápido donde la ladera es más empinada
+    cam_.push({P,T,f:rnd()});}
+  const nV=cam_.reduce((a,c)=>a+c.P.length*2,0), pos3=new Float32Array(nV*3), aT=new Float32Array(nV), aF=new Float32Array(nV), aL=new Float32Array(nV), I=[]; let v=0;
+  for(const c of cam_){const n=c.P.length; for(let m=0;m<n;m++){for(let e=0;e<2;e++){aT[v]=c.T[m]; aF[v]=c.f; aL[v]=m/(n-1); v++;} if(m){const q=v-4; I.push(q,q+1,q+2,q+1,q+3,q+2);}}}
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos3,3)); g.setAttribute('aT',new THREE.BufferAttribute(aT,1)); g.setAttribute('aF',new THREE.BufferAttribute(aF,1)); g.setAttribute('aL',new THREE.BufferAttribute(aL,1)); g.setIndex(I);
+  const m=new THREE.ShaderMaterial({uniforms:uniE,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,
+    vertexShader:`attribute float aT,aF,aL; varying float vT,vF,vL; void main(){vT=aT; vF=aF; vL=aL; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`uniform float uT,uT0,uOp; varying float vT,vF,vL;
+      void main(){float k=fract(vT*.9-uT*.55+vF); float gota=smoothstep(0.,.07,k)*(1.-smoothstep(.10,.42,k));
+        float frente=clamp(((uT-uT0)*.55-vT*.9)*2.+1.,0.,1.);   // al empezar a llover el agua tarda en bajar
+        float a=(.16+.80*gota)*smoothstep(0.,.08,vL)*(1.-smoothstep(.88,1.,vL))*frente*uOp; if(a<.01)discard;
+        gl_FragColor=linearToOutputTexel(vec4(mix(vec3(.36,.56,.74),vec3(.86,.94,1.),gota),a));}`});
+  const malla=new THREE.Mesh(g,m); malla.frustumCulled=false; malla.renderOrder=2; malla.visible=false; scene.add(malla);
+  return {malla,cam:cam_,ancho:.028*HOMEK};})();
+function construirEsc(){const p=ESC.malla.geometry.attributes.position; let v=0;   // cintas finas que se ensanchan cuesta abajo, pegadas al relieve
+  for(const c of ESC.cam){const n=c.P.length; for(let m=0;m<n;m++){const a=c.P[Math.max(0,m-1)], b=c.P[Math.min(n-1,m+1)]; const dx=(b[0]-a[0])*W, dy=-(b[1]-a[1])*H, l=Math.hypot(dx,dy)||1, an=ESC.ancho*(.55+.45*Math.min(1,m/30));
+      const x=(c.P[m][0]-.5)*W, y=(.5-c.P[m][1])*H; for(const sg of [1,-1]){const xx=x-dy/l*an/2*sg, yy=y+dx/l*an/2*sg; p.setXYZ(v++,xx,yy,toZ(zAt(Math.min(1,Math.max(0,xx/W+.5)),Math.min(1,Math.max(0,.5-yy/H))))+.016);}}}
+  p.needsUpdate=true;}
+function actualizarZ(){for(let r=0;r<NH;r++)for(let c=0;c<NW;c++)pos.setZ(r*NW+c,toZ(dem[r*NW+c])); pos.needsUpdate=true; geo.computeVertexNormals(); paredes(); construirRios(); construirRutas(); construirPropias(); alturaAgua(); construirEsc();}
 actualizarZ();
 // ---- notas (solo montañas y alturas extremas) ----
 const cont=$('#notas'); const notas=[]; const P3=(u,v)=>new THREE.Vector3((u-.5)*W,(.5-v)*H,0);
@@ -397,9 +432,10 @@ if(PROP.length){$('#bpro').style.display='';
   capasPropias();}
 $('#bpro').onclick=()=>{verPro=!verPro; capasPropias();};
 let verLL=Q.has('lluvia')?Q.get('lluvia')!=='0':!!datos.lluvia;
-function ponerLluvia(){lluvia.visible=verLL; LL.k=verLL?.72:1; $('#bll').classList.toggle('on',verLL); $('#llw').style.display=verLL?'':'none'; hemi.intensity=.62*(verLL?.85:1); sol.intensity=.82*LL.k;}   // en el vuelo, iluminar() ya aplica LL.k
+let verEsc=Q.get('escurre')!=='0'; $('#lle').checked=verEsc; $('#lle').onchange=e=>{verEsc=e.target.checked; ponerLluvia();};
+function ponerLluvia(){lluvia.visible=verLL; if(verLL&&!ESC.malla.visible&&verEsc)uniE.uT0.value=performance.now()/1000; ESC.malla.visible=verLL&&verEsc; LL.k=verLL?.72:1; $('#bll').classList.toggle('on',verLL); $('#llw').style.display=verLL?'':'none'; hemi.intensity=.62*(verLL?.85:1); sol.intensity=.82*LL.k;}   // en el vuelo, iluminar() ya aplica LL.k
 $('#bll').onclick=()=>{verLL=!verLL; ponerLluvia();};
-$('#lli').oninput=e=>{const k=+e.target.value/100; lluvia.geometry.setDrawRange(0,Math.round(LLN*k)*2); uniL.uOp.value=.55+.45*k;};
+$('#lli').oninput=e=>{const k=+e.target.value/100; lluvia.geometry.setDrawRange(0,Math.round(LLN*k)*2); uniL.uOp.value=.55+.45*k; uniE.uOp.value=.5+.5*k;};
 $('#lli').oninput({target:$('#lli')}); ponerLluvia();
 if(agua){$('#bol').style.display=''; $('#bol').classList.toggle('on',agua.visible); $('#bol').onclick=()=>{agua.visible=!agua.visible; $('#bol').classList.toggle('on',agua.visible);};}
 // ---- vuelo guiado: viaja entre lugares y en cada uno hace una toma amplia y otra MACRO (muy cerca, con profundidad de campo) ----
@@ -519,6 +555,7 @@ function frame(){
   if(vuelo)pasoVuelo(); else ctl.update();
   uniA.uT.value=(vuelo&&vuelo.fijo!==null)?vuelo.fijo:performance.now()/1000;
   if(lluvia.visible){uniL.uT.value=uniA.uT.value; const top=toZ(datos.zmax)+2.6; uniL.uTop.value=top; uniL.uVel.value=(top-Z0)/1.15; uniL.uLen.value=(top-Z0)*.03;}
+  if(ESC.malla.visible){uniE.uT.value=uniA.uT.value; if(uniE.uT0.value>uniE.uT.value)uniE.uT0.value=uniE.uT.value;}   // el video reinicia el reloj
   const dist=cam.position.distanceTo(ctl.target); const usarDoF=comp&&(vuelo||dist<22)&&Q.get('dof')!=='0'; const cm=vuelo?sstep(7,2.6,dist):0; macro=!!vuelo&&dist<4.6;
   if(usarDoF){bokeh.uniforms.focus.value=dist; bokeh.uniforms.aperture.value=.0055+.017*cm; bokeh.uniforms.maxblur.value=.011+.014*cm; comp.render();} else R.render(scene,cam);
   if(marca.visible)marca.scale.setScalar(cam.position.distanceTo(marca.position)*.007);
